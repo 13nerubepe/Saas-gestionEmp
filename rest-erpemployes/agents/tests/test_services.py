@@ -5,7 +5,7 @@ from agents.llm import LLMUnavailable
 from agents.llm.fake import FakeProvider
 from agents.models import Answer, Conversation, Query
 from agents.prompts import LegalAnswer
-from agents.services import ask_legal_question
+from agents.services import ask_legal_question, legal_confidence
 from agents.tests.conftest import TRIAL_PERIOD, TRIAL_PERIOD_QUESTION
 
 pytestmark = pytest.mark.usefixtures("legal_texts")
@@ -96,6 +96,24 @@ def test_far_cited_passage_caps_confidence_at_medium(monkeypatch, settings):
     answer = ask_legal_question(membership=MembershipFactory(), question=TRIAL_PERIOD_QUESTION)
 
     assert (answer.confidence, answer.referral) == ("medium", False)
+
+
+@pytest.mark.parametrize("confidence", ["medium", "low"])
+def test_far_passage_leaves_a_lower_model_confidence_unchanged(monkeypatch, settings, confidence):
+    settings.LEGAL_HIGH_CONFIDENCE_MAX_DISTANCE = 0.0
+    fake_answer(monkeypatch, confidence=confidence)
+
+    answer = ask_legal_question(membership=MembershipFactory(), question=TRIAL_PERIOD_QUESTION)
+
+    assert answer.confidence == confidence
+
+
+@pytest.mark.parametrize(("distance", "expected"), [(0.30, "high"), (0.3001, "medium")])
+def test_high_confidence_threshold_is_inclusive(settings, distance, expected):
+    settings.LEGAL_HIGH_CONFIDENCE_MAX_DISTANCE = 0.30
+    passage = type("Passage", (), {"distance": distance})()
+
+    assert legal_confidence("high", [passage]) == expected
 
 
 def test_no_valid_citation_means_low_confidence_and_a_referral(monkeypatch):

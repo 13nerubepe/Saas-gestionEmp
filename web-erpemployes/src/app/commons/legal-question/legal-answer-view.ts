@@ -33,8 +33,11 @@ const CONFIDENCE: Record<Exclude<LegalConfidence, ''>, { label: string; severity
                     <p class="!m-0 flex items-start gap-2">
                         <i class="pi pi-user mt-0.5" aria-hidden="true"></i><span>{{ answer().referral_text }}</span>
                     </p>
-                    <div>
+                    <div class="flex flex-wrap items-center gap-2">
                         <p-button [label]="copied() ? 'Dossier copié' : 'Copier le dossier pour mon avocat'" [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'" severity="warn" size="small" [outlined]="true" (onClick)="copyBrief()" />
+                        @if (copyError()) {
+                            <span class="text-xs" role="alert">Copie impossible : sélectionnez la réponse et copiez-la vous-même.</span>
+                        }
                     </div>
                 </div>
             }
@@ -72,11 +75,20 @@ export class LegalAnswerView {
         return c ? CONFIDENCE[c] : null;
     });
     readonly copied = signal(false);
+    readonly copyError = signal(false);
 
     copyBrief(): void {
-        navigator.clipboard?.writeText(lawyerBrief(this.answer())).then(() => {
-            this.copied.set(true);
-            setTimeout(() => this.copied.set(false), 2500);
-        });
+        this.copyError.set(false);
+        if (!navigator.clipboard) {
+            this.copyError.set(true); // Plain HTTP or an old browser: no clipboard API.
+            return;
+        }
+        navigator.clipboard.writeText(lawyerBrief(this.answer())).then(
+            () => {
+                this.copied.set(true);
+                setTimeout(() => this.copied.set(false), 2500);
+            },
+            () => this.copyError.set(true)
+        );
     }
 }

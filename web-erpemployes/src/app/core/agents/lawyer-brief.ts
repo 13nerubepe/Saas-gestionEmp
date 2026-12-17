@@ -4,6 +4,7 @@ import { LegalAnswer } from './legal.service';
 /**
  * US-20: what the founder hands to a lawyer when the agent is not reliable
  * enough. Plain text, so it can be pasted in an email or a WhatsApp message.
+ * French only, like the rest of the interface until an i18n library is added.
  */
 export function lawyerBrief(answer: LegalAnswer, today = new Date()): string {
     const lines = [

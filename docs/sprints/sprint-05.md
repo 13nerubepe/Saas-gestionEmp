@@ -57,7 +57,8 @@ Capacité : vélocité 12-13 points. Engagement : **12 points**.
    avocat ou un conseil juridique, avec un bouton qui copie un dossier prêt à
    transmettre (question, réponse, articles cités, date).
 4. Les réponses enregistrées avant ce sprint s'affichent sans fiabilité, sans
-   erreur.
+   erreur. Exception décidée en revue : celles qui n'avaient trouvé aucun texte
+   sont marquées « faible » avec l'orientation, car elles ne citaient rien.
 5. La fiabilité et l'orientation sont visibles sur la page de l'assistant et
    dans la carte du tableau de bord, en français et en anglais côté API.
 

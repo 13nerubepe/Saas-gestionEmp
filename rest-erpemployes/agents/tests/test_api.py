@@ -7,7 +7,7 @@ from accounts.tenancy import COMPANY_HEADER
 from accounts.tests.factories import MembershipFactory
 from agents.llm import LLMUnavailable
 from agents.llm.fake import FakeProvider
-from agents.models import Conversation
+from agents.models import Answer, Conversation, Query
 from agents.prompts import LegalAnswer
 from agents.serializers import LEGAL_DISCLAIMER
 from agents.tests.conftest import TRIAL_PERIOD, TRIAL_PERIOD_QUESTION
@@ -136,3 +136,21 @@ def test_reliable_answer_has_no_referral(founder):
     assert response.data["referral"] is False
     assert response.data["referral_text"] == ""
     assert response.data["confidence"] in {"high", "medium"}
+
+
+def test_answer_from_before_confidence_existed_shows_none(founder):
+    conversation = Conversation.objects.create(
+        company=founder.company, user=founder.user, title="Old question"
+    )
+    query = Query.objects.create(conversation=conversation, text="Old question", language="fr")
+    Answer.objects.create(query=query, text="Old answer.", found_sources=True)
+
+    response = client_for(founder).get(f"/api/v1/agents/conversations/{conversation.id}/")
+
+    assert response.status_code == 200
+    exchange = response.data["exchanges"][0]
+    assert (exchange["confidence"], exchange["referral"], exchange["referral_text"]) == (
+        "",
+        False,
+        "",
+    )
