@@ -7,5 +7,6 @@ export const AppConstantRoute = {
     Clients_PATH: 'clients',
     Invoices_PATH: 'factures',
     Advisor_PATH: 'conseiller',
-    Cash_PATH: 'tresorerie'
+    Cash_PATH: 'tresorerie',
+    Actions_PATH: 'actions-a-valider'
 };

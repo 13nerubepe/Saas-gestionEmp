@@ -36,6 +36,13 @@ export const appRoutes: Routes = [
                 canActivate: [founderGuard],
                 data: { breadcrumb: 'Trésorerie' }
             },
+            // US-07: what the agents prepared, validated by the founder.
+            {
+                path: AppConstantRoute.Actions_PATH,
+                loadComponent: () => import('./app/pages/actions/actions').then((c) => c.Actions),
+                canActivate: [founderGuard],
+                data: { breadcrumb: 'Actions à valider' }
+            },
             {
                 path: AppConstantRoute.Advisor_PATH,
                 loadComponent: () => import('./app/pages/advisor/advisor').then((c) => c.Advisor),

@@ -27,6 +27,9 @@ export interface MyDay {
     overdue_total: string | null;
     alerts: MyDayAlert[] | null;
     currency: string | null;
+    /** US-07, founders only: what the agents prepared, waiting for validation. */
+    pending_actions: { id: string; title: string; created_at: string }[] | null;
+    pending_action_count: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

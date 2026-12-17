@@ -197,3 +197,32 @@ def test_cash_forecast_risk_alert(founder):
     # 40 000 today, 2 000 a day: under 10 000 after 15 days.
     [alert] = api_for(founder).get(URL).data["alerts"]
     assert (alert["code"], alert["date"]) == ("cash_forecast_risk", str(TODAY + timedelta(days=16)))
+
+
+def test_pending_agent_actions_wait_for_the_founder(founder):
+    from agents import services as agents
+
+    def propose(membership, title):
+        return agents.propose_email(
+            company=membership.company,
+            user=membership.user,
+            agent="advisor",
+            title=title,
+            to="c@example.com",
+            subject="S",
+            body="B",
+        )
+
+    waiting = propose(founder, "Reminder FA-1")
+    agents.reject_action(propose(founder, "Rejected one"), user=founder.user)
+    propose(MembershipFactory(), "Another company")
+
+    data = api_for(founder).get(URL).data
+    assert data["pending_action_count"] == 1
+    assert [(a["id"], a["title"]) for a in data["pending_actions"]] == [
+        (str(waiting.id), "Reminder FA-1")
+    ]
+
+    employee = MembershipFactory(company=founder.company, role=Membership.Role.EMPLOYEE)
+    employee_day = api_for(employee).get(URL).data
+    assert (employee_day["pending_actions"], employee_day["pending_action_count"]) == (None, None)

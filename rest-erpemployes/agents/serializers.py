@@ -4,7 +4,7 @@ from django.utils.translation import gettext_noop
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from agents.models import Answer, Conversation, Source
+from agents.models import Answer, AuditLogEntry, Conversation, ProposedAction, Source
 
 # gettext_noop marks the text for translation; it is translated when used.
 LEGAL_DISCLAIMER = gettext_noop(
@@ -108,3 +108,63 @@ class ConversationDetailSerializer(ConversationSerializer):
             .order_by("query__created_at")
         )
         return AnswerSerializer(answers, many=True).data
+
+
+# US-07: actions proposed by agents.
+
+
+class AuditLogEntrySerializer(serializers.ModelSerializer):
+    actor_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AuditLogEntry
+        fields = ["event", "actor_name", "detail", "created_at"]
+        read_only_fields = fields
+
+    def get_actor_name(self, entry) -> str:
+        if entry.actor is None:
+            return ""
+        return entry.actor.get_full_name() or entry.actor.email
+
+
+class EmailPayloadSerializer(serializers.Serializer):
+    to = serializers.EmailField()
+    subject = serializers.CharField(max_length=255)
+    body = serializers.CharField(max_length=10000)
+
+
+class ProposedActionSerializer(serializers.ModelSerializer):
+    payload = EmailPayloadSerializer()
+    log = AuditLogEntrySerializer(many=True, read_only=True)
+
+    class Meta:
+        model = ProposedAction
+        fields = [
+            "id",
+            "agent",
+            "kind",
+            "status",
+            "title",
+            "payload",
+            "target_type",
+            "target_id",
+            "decided_at",
+            "rejection_reason",
+            "executed_at",
+            "attempts",
+            "last_error",
+            "created_at",
+            "log",
+        ]
+        read_only_fields = fields
+
+
+class ApproveActionSerializer(serializers.Serializer):
+    """The founder may correct the text before it leaves."""
+
+    subject = serializers.CharField(max_length=255, required=False)
+    body = serializers.CharField(max_length=10000, required=False)
+
+
+class RejectActionSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")

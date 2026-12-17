@@ -257,8 +257,23 @@ SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
+# US-07: emails the founder approved. EMAIL_URL picks where they go:
+#   consolemail://                       printed in the runserver console (default)
+#   smtp+tls://user:password@host:587    a real SMTP server (production, in .env)
+# Tests use Django's in-memory outbox whatever is set here.
+_email = env.email_url("EMAIL_URL", default="consolemail://")
+_SMTP_OPTIONS = {  # django-environ names -> SMTP backend OPTIONS
+    "EMAIL_HOST": "host",
+    "EMAIL_PORT": "port",
+    "EMAIL_HOST_USER": "username",
+    "EMAIL_HOST_PASSWORD": "password",
+    "EMAIL_USE_TLS": "use_tls",
+    "EMAIL_USE_SSL": "use_ssl",
 }
+MAILERS = {"default": {"BACKEND": _email["EMAIL_BACKEND"]}}
+if _email["EMAIL_BACKEND"].endswith("smtp.EmailBackend"):
+    MAILERS["default"]["OPTIONS"] = {
+        option: _email[key] for key, option in _SMTP_OPTIONS.items() if key in _email
+    } | {"timeout": env.int("EMAIL_TIMEOUT", default=20)}
+# Replies go to the founder who approved (Reply-To), not to this address.
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="GestionEmp <no-reply@localhost>")

@@ -22,12 +22,13 @@ import { apiErrorMessage } from '@/app/core/api-errors';
 import { mailtoUrl, whatsappUrl } from '@/app/core/messaging';
 import { AppConstantRoute } from '@/app/constants';
 import { ReasonDialog } from '@/app/commons/reason-dialog';
+import { EmailActionPanel } from '@/app/commons/email-action/email-action-panel';
 
 /** US-14: one invoice, laid out like the document the client receives. */
 @Component({
     selector: 'app-invoice-detail',
     standalone: true,
-    imports: [DatePipe, FormsModule, RouterLink, ButtonModule, ConfirmDialogModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, SelectButtonModule, SkeletonModule, TagModule, TextareaModule, ReasonDialog],
+    imports: [DatePipe, FormsModule, RouterLink, ButtonModule, ConfirmDialogModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, SelectButtonModule, SkeletonModule, TagModule, TextareaModule, ReasonDialog, EmailActionPanel],
     providers: [ConfirmationService],
     template: `
         <div class="mb-4 print:hidden">
@@ -326,6 +327,11 @@ import { ReasonDialog } from '@/app/commons/reason-dialog';
                             }
                             <p-button [label]="copied() ? 'Copié' : 'Copier'" [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'" [outlined]="true" (onClick)="copyReminder()" />
                         </div>
+                        @if (reminderChannel === 'email' && reminderExchange(); as draft) {
+                            @if (draft.channel === 'email') {
+                                <app-email-action-panel [exchangeId]="draft.id" [defaultTo]="clientEmail" [subject]="reminderSubject" [body]="reminderText" />
+                            }
+                        }
                     }
                 </div>
             </p-dialog>
@@ -389,7 +395,9 @@ export class InvoiceDetail implements OnInit {
     reminderSubject = '';
     reminderText = '';
     private clientPhone = '';
-    private clientEmail = '';
+    clientEmail = '';
+    /** US-07: the stored draft, which can be sent from the application after validation. */
+    readonly reminderExchange = signal<{ id: string; channel: ReminderChannel } | null>(null);
     readonly statusLabel = computed(() => (this.invoice() ? INVOICE_STATUS_LABELS[displayStatus(this.invoice()!)] : ''));
     readonly statusSeverity = computed(() => (this.invoice() ? INVOICE_STATUS_SEVERITY[displayStatus(this.invoice()!)] : 'secondary'));
 
@@ -566,10 +574,12 @@ export class InvoiceDetail implements OnInit {
         this.drafting.set(true);
         this.reminderError.set('');
         this.copied.set(false);
-        this.advisor.draftReminder(inv.id, this.reminderChannel, this.reminderTone).subscribe({
+        const channel = this.reminderChannel;
+        this.advisor.draftReminder(inv.id, channel, this.reminderTone).subscribe({
             next: (draft) => {
                 this.reminderText = draft.answer;
                 this.reminderSubject = draft.subject;
+                this.reminderExchange.set({ id: draft.id, channel });
                 this.drafted.set(true);
                 this.drafting.set(false);
             },

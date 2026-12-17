@@ -30,6 +30,14 @@ class FollowUpMessageRequestSerializer(serializers.Serializer):
     tone = serializers.ChoiceField(choices=["friendly", "direct"], default="friendly")
 
 
+class SendDraftSerializer(serializers.Serializer):
+    """The draft as the founder edited it, and who receives it."""
+
+    to = serializers.EmailField()
+    subject = serializers.CharField(max_length=255)
+    body = serializers.CharField(max_length=10000)
+
+
 class CitedFactSerializer(serializers.Serializer):
     number = serializers.IntegerField()
     topic = serializers.CharField()

@@ -47,6 +47,17 @@ import { FollowUpMessageDialog } from '@/app/commons/follow-up-message/follow-up
                 </div>
             } @else {
                 @let d = day()!;
+                <!-- US-07: emails the agents prepared, waiting for the founder -->
+                @if (d.pending_action_count) {
+                    <a [routerLink]="['/', paths.actions]" class="flex items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-color no-underline dark:border-primary-800 dark:bg-primary-950">
+                        <i class="pi pi-check-square text-xl text-primary" aria-hidden="true"></i>
+                        <span class="min-w-0 flex-1">
+                            <strong>{{ d.pending_action_count > 1 ? d.pending_action_count + ' emails à valider' : '1 email à valider' }}</strong>
+                            <span class="block truncate text-xs text-muted-color">{{ pendingTitles(d) }}</span>
+                        </span>
+                        <i class="pi pi-chevron-right" aria-hidden="true"></i>
+                    </a>
+                }
                 <!-- Alerts -->
                 @for (alert of d.alerts ?? []; track alert.code) {
                     @if (alert.code === 'cash_below_threshold') {
@@ -159,11 +170,15 @@ export class MyDay implements OnInit {
     readonly error = signal('');
     readonly nothingToDo = computed(() => {
         const d = this.day();
-        return !!d && d.follow_up_count === 0 && !d.overdue_invoice_count && !(d.alerts ?? []).length;
+        return !!d && d.follow_up_count === 0 && !d.overdue_invoice_count && !(d.alerts ?? []).length && !d.pending_action_count;
     });
 
     readonly icons = FOLLOW_UP_CHANNEL_ICONS;
-    readonly paths = { cash: AppConstantRoute.Cash_PATH, invoices: AppConstantRoute.Invoices_PATH, clients: AppConstantRoute.Clients_PATH };
+    readonly paths = { cash: AppConstantRoute.Cash_PATH, invoices: AppConstantRoute.Invoices_PATH, clients: AppConstantRoute.Clients_PATH, actions: AppConstantRoute.Actions_PATH };
+
+    pendingTitles(d: MyDayData): string {
+        return (d.pending_actions ?? []).map((a) => a.title).join(' · ');
+    }
 
     ngOnInit(): void {
         this.load();

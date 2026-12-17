@@ -340,3 +340,42 @@ msgstr "Cette réponse n'est pas assez fiable pour décider. Demandez l'avis d'u
 
 msgid "Follow-up message draft"
 msgstr "Brouillon de message de suivi"
+
+msgid "This action can no longer change."
+msgstr "Cette action ne peut plus changer."
+
+msgid "Only a reminder or a follow-up message can be sent by email."
+msgstr "Seuls une relance ou un message de suivi peuvent être envoyés par email."
+
+#, python-format
+msgid "Payment reminder %(number)s — %(client)s"
+msgstr "Relance %(number)s — %(client)s"
+
+#, python-format
+msgid "Follow-up — %(client)s: %(reason)s"
+msgstr "Suivi — %(client)s : %(reason)s"
+
+#, python-format
+msgid "Email sent after your validation: %(subject)s"
+msgstr "Email envoyé après votre validation : %(subject)s"
+
+msgid "Send an email"
+msgstr "Envoyer un email"
+
+msgid "Pending"
+msgstr "En attente"
+
+msgid "Approved"
+msgstr "Validée"
+
+msgid "Rejected"
+msgstr "Rejetée"
+
+msgid "Executed"
+msgstr "Exécutée"
+
+msgid "Proposed"
+msgstr "Proposée"
+
+msgid "Failed"
+msgstr "Échec"

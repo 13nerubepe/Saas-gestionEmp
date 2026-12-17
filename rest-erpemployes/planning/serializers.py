@@ -29,6 +29,12 @@ class AlertSerializer(serializers.Serializer):
     date = serializers.DateField(required=False)
 
 
+class PendingActionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    title = serializers.CharField()
+    created_at = serializers.DateTimeField()
+
+
 class MyDaySerializer(serializers.Serializer):
     """Financial blocks are null for employees: they see their follow-ups only."""
 
@@ -40,3 +46,5 @@ class MyDaySerializer(serializers.Serializer):
     overdue_total = _amount(allow_null=True)
     alerts = AlertSerializer(many=True, allow_null=True)
     currency = serializers.CharField(allow_null=True)
+    pending_actions = PendingActionSerializer(many=True, allow_null=True)
+    pending_action_count = serializers.IntegerField(allow_null=True)

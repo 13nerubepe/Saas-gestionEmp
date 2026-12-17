@@ -10,6 +10,7 @@ import { AdvisorService, FollowUpTone, ReminderChannel } from '@/app/core/adviso
 import { CrmService, FollowUp } from '@/app/core/crm/crm.service';
 import { apiErrorMessage } from '@/app/core/api-errors';
 import { mailtoUrl, whatsappUrl } from '@/app/core/messaging';
+import { EmailActionPanel } from '@/app/commons/email-action/email-action-panel';
 
 /**
  * US-08: the advisor drafts the message of a follow-up (prospecting, keeping
@@ -19,7 +20,7 @@ import { mailtoUrl, whatsappUrl } from '@/app/core/messaging';
 @Component({
     selector: 'app-follow-up-message-dialog',
     standalone: true,
-    imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, SelectButtonModule, TextareaModule],
+    imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, SelectButtonModule, TextareaModule, EmailActionPanel],
     template: `
         <p-dialog [header]="'Message pour ' + (followUp()?.client_name ?? '')" [visible]="!!followUp()" (visibleChange)="!$event && closed.emit()" [modal]="true" [style]="{ width: '36rem' }" [breakpoints]="{ '640px': '95vw' }">
             @if (followUp(); as f) {
@@ -64,6 +65,9 @@ import { mailtoUrl, whatsappUrl } from '@/app/core/messaging';
                             }
                             <p-button [label]="copied() ? 'Copié' : 'Copier'" [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'" [outlined]="true" (onClick)="copy()" />
                         </div>
+                        @if (channel() === 'email' && draftChannel() === 'email' && exchangeId()) {
+                            <app-email-action-panel [exchangeId]="exchangeId()!" [defaultTo]="email()" [subject]="subject()" [body]="text()" />
+                        }
                     }
                 </div>
             }
@@ -96,7 +100,10 @@ export class FollowUpMessageDialog {
     readonly copied = signal(false);
     readonly error = signal('');
     private readonly phone = signal('');
-    private readonly email = signal('');
+    readonly email = signal('');
+    /** The stored draft, which US-07 can send after validation. */
+    readonly exchangeId = signal<string | null>(null);
+    readonly draftChannel = signal<ReminderChannel | null>(null);
     // Cancelled when another follow-up opens: a late answer for client A must
     // never land in the dialog of client B (wrong recipient, A's account).
     private requests = new Subscription();
@@ -117,10 +124,13 @@ export class FollowUpMessageDialog {
         this.drafting.set(true);
         this.error.set('');
         this.copied.set(false);
-        const request = this.advisor.draftFollowUpMessage(f.id, this.channel(), this.tone()).subscribe({
+        const channel = this.channel();
+        const request = this.advisor.draftFollowUpMessage(f.id, channel, this.tone()).subscribe({
             next: (draft) => {
                 this.text.set(draft.answer);
                 this.subject.set(draft.subject);
+                this.exchangeId.set(draft.id);
+                this.draftChannel.set(channel);
                 this.drafted.set(true);
                 this.drafting.set(false);
             },
@@ -151,6 +161,8 @@ export class FollowUpMessageDialog {
         this.subject.set('');
         this.text.set('');
         this.drafted.set(false);
+        this.exchangeId.set(null);
+        this.draftChannel.set(null);
         this.copied.set(false);
         this.error.set('');
         this.phone.set('');

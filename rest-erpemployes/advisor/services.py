@@ -33,9 +33,11 @@ from advisor.prompts import (
     build_reminder_prompt,
     system_prompt,
 )
+from agents import services as agents
 from agents.llm import get_provider
 from billing.models import Invoice
 from crm.models import FollowUp
+from crm.receivers import CLIENT_TARGET
 from crm.services import FollowUpClosed
 
 Confidence = AdvisorExchange.Confidence
@@ -45,6 +47,12 @@ class NothingToRemind(APIException):
     status_code = status.HTTP_409_CONFLICT
     default_detail = gettext_lazy("Only an issued invoice with a balance due can be reminded.")
     default_code = "nothing_to_remind"
+
+
+class NotAnEmailDraft(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = gettext_lazy("Only a reminder or a follow-up message can be sent by email.")
+    default_code = "not_an_email_draft"
 
 
 def _cited(numbers, facts):
@@ -168,4 +176,38 @@ def draft_follow_up_message(*, membership, follow_up, channel, tone):
         fact_count=len(facts),
         model_name=provider.model_name,
         prompt_version=FOLLOW_UP_PROMPT_VERSION,
+    )
+
+
+def propose_draft_email(*, membership, exchange, to, subject, body):
+    """US-07: the founder wants the draft sent by the application.
+
+    It becomes a pending ProposedAction: nothing leaves until approved.
+    """
+    if exchange.kind == AdvisorExchange.Kind.REMINDER and exchange.invoice:
+        client = exchange.invoice.client
+        with translation.override(membership.user.language):
+            title = _("Payment reminder %(number)s — %(client)s") % {
+                "number": exchange.invoice.number,
+                "client": client.name,
+            }
+    elif exchange.kind == AdvisorExchange.Kind.FOLLOW_UP and exchange.follow_up:
+        client = exchange.follow_up.client
+        with translation.override(membership.user.language):
+            title = _("Follow-up — %(client)s: %(reason)s") % {
+                "client": client.name,
+                "reason": exchange.follow_up.reason,
+            }
+    else:
+        raise NotAnEmailDraft()
+    return agents.propose_email(
+        company=membership.company,
+        user=membership.user,
+        agent="advisor",
+        title=title,
+        to=to,
+        subject=subject,
+        body=body,
+        target=(CLIENT_TARGET, client.id),
+        source=("advisor.exchange", exchange.id),
     )

@@ -22,6 +22,8 @@ const MESSAGES_BY_CODE: Record<string, string> = {
     already_reversed: 'Cette écriture est déjà annulée.',
     invalid_category: 'Cette catégorie ne correspond pas au sens du mouvement.',
     follow_up_closed: 'Ce suivi est déjà fait.',
+    invalid_action_state: 'Cette action a déjà été traitée.',
+    not_an_email_draft: 'Seuls une relance ou un message de suivi peuvent être envoyés par email.',
     import_file_too_large: 'Fichier trop volumineux : 1 Mo au maximum.',
     import_file_unreadable: "Ce fichier n'est pas un fichier CSV lisible. Dans Excel : Fichier › Enregistrer sous › CSV.",
     import_file_empty: 'Le fichier est vide.',

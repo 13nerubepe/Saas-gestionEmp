@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@/environments/environment';
 import { Page } from '@/app/core/page';
+import { EmailPayload, ProposedAction } from '@/app/core/agents/actions.service';
 
 // Mirrors the API contract (tag "advisor" in /api/docs/).
 const ADVISOR_URL = `${environment.apiUrl}/advisor`;
@@ -61,5 +62,10 @@ export class AdvisorService {
     /** US-08: the message of a follow-up, drafted for the founder to send. */
     draftFollowUpMessage(followUpId: string, channel: ReminderChannel, tone: FollowUpTone): Observable<AdvisorExchange> {
         return this.http.post<AdvisorExchange>(`${ADVISOR_URL}/follow-ups/${followUpId}/message/`, { channel, tone });
+    }
+
+    /** US-07: the draft becomes an email waiting for the founder's validation. Nothing is sent yet. */
+    proposeEmail(exchangeId: string, email: EmailPayload): Observable<ProposedAction> {
+        return this.http.post<ProposedAction>(`${ADVISOR_URL}/exchanges/${exchangeId}/send-email/`, email);
     }
 }
