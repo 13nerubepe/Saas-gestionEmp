@@ -124,6 +124,16 @@ et un email ne part qu'après sa validation.
 - objet d'email sur une seule ligne ;
 - ville saisie par l'utilisateur citée entre « ».
 
+**Recette QA (17 décembre).** GO.
+- Backend : ruff, migrations et 217 tests OK. Frontend : 20 specs OK.
+- Parcours de bout en bout dans le navigateur, sur un nouveau compte fondateur.
+  US-16/20 : fiabilité faible, orientation et dossier copié. US-08 : lien
+  WhatsApp avec le numéro, depuis Ma journée et la fiche client. US-07 :
+  exactement un email envoyé (Reply-To = fondateur), aucun après un rejet,
+  email inscrit dans l'historique du client, 403 pour un employé.
+- Non-régression : factures, trésorerie, conseiller et clients s'affichent.
+- Aucun bug trouvé.
+
 **Décisions prises en revue.**
 - Les anciennes réponses juridiques sans texte trouvé sont marquées « faible ».
 - Le journal est protégé par l'ORM. Un trigger PostgreSQL viendra si un audit
@@ -134,6 +144,8 @@ et un email ne part qu'après sa validation.
 - La production n'a pas de compte SMTP : les emails validés sont seulement
   écrits dans les journaux.
 - Le dossier pour l'avocat est en français seulement (dette i18n).
+- La police externe (`fonts.cdnfonts.com`) donne des erreurs de console quand
+  le réseau la bloque : à héberger avec l'application.
 
 **Impediments toujours ouverts.** Accès au serveur et clé Gemini (mise en
 ligne), liste officielle des obligations (US-10), compte SMTP.
