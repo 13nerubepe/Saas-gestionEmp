@@ -150,3 +150,22 @@ et un email ne part qu'après sa validation.
 **Impediments toujours ouverts.** Accès au serveur et clé Gemini (mise en
 ligne), liste officielle des obligations (US-10), compte SMTP.
 
+
+## Démonstration au jury
+
+Support de la revue : `sprint-05-revue.pptx` (vision, backlog, sprint, US,
+démonstration, rétrospective, proposition de sprint 6).
+
+Avec le compte de démo (`python manage.py seed_demo`, données fictives). Sans
+clé Gemini, les brouillons viennent du modèle de test : le texte est retouché à
+l'écran, comme le fondateur peut le faire. La question fiscale de l'étape 1
+n'appelle pas le modèle (aucun texte pertinent), elle montre donc le vrai
+comportement.
+
+1. Assistant juridique : « Quel est le taux de l'impôt sur les sociétés pour
+   une SARL à Douala ? » → fiabilité faible, orientation, dossier copié.
+2. Ma journée : suivi en retard de l'Hôtel Akwa Palace.
+3. « Rédiger le message » → brouillon WhatsApp.
+4. Canal email, « Préparer l'envoi » → action en attente.
+5. « Valider et envoyer » → un seul email, ajouté à l'historique du client.
+6. Un second email (Restaurant Le Wouri) rejeté depuis « Actions à valider ».
