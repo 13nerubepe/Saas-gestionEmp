@@ -36,6 +36,7 @@ from advisor.prompts import (
 from agents.llm import get_provider
 from billing.models import Invoice
 from crm.models import FollowUp
+from crm.services import FollowUpClosed
 
 Confidence = AdvisorExchange.Confidence
 
@@ -44,12 +45,6 @@ class NothingToRemind(APIException):
     status_code = status.HTTP_409_CONFLICT
     default_detail = gettext_lazy("Only an issued invoice with a balance due can be reminded.")
     default_code = "nothing_to_remind"
-
-
-class FollowUpAlreadyDone(APIException):
-    status_code = status.HTTP_409_CONFLICT
-    default_detail = gettext_lazy("This follow-up is already done.")
-    default_code = "follow_up_done"
 
 
 def _cited(numbers, facts):
@@ -145,7 +140,7 @@ def draft_payment_reminder(*, membership, invoice, channel, tone):
 def draft_follow_up_message(*, membership, follow_up, channel, tone):
     """US-08: the message for a planned follow-up, for the founder to review and send."""
     if follow_up.status != FollowUp.Status.OPEN:
-        raise FollowUpAlreadyDone()
+        raise FollowUpClosed()
 
     user, company = membership.user, membership.company
     language = user.language
@@ -156,6 +151,7 @@ def draft_follow_up_message(*, membership, follow_up, channel, tone):
         prompt=build_follow_up_prompt(facts, channel=channel, tone=tone),
         schema=ReminderDraft,
     )
+    cited = _cited(result.cited, facts)
 
     return AdvisorExchange.objects.create(
         company=company,
@@ -166,8 +162,9 @@ def draft_follow_up_message(*, membership, follow_up, channel, tone):
         language=language,
         subject=result.subject.strip() if channel == "email" else "",
         answer=result.message.strip(),
-        confidence=Confidence.HIGH,
-        cited_facts=_cited(result.cited, facts),
+        # A draft citing none of the facts is not grounded: flag it.
+        confidence=Confidence.HIGH if cited else Confidence.LOW,
+        cited_facts=cited,
         fact_count=len(facts),
         model_name=provider.model_name,
         prompt_version=FOLLOW_UP_PROMPT_VERSION,

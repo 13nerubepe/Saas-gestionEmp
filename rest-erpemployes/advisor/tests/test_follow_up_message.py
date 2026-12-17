@@ -124,7 +124,7 @@ def test_done_follow_up_gets_no_message(founder, lead, stub):
     response = api_for(founder).post(url(follow_up), {"channel": "whatsapp"}, format="json")
 
     assert response.status_code == 409
-    assert response.data["code"] == "follow_up_done"
+    assert response.data["code"] == "follow_up_closed"
     assert provider.calls == []
 
 
@@ -163,3 +163,39 @@ def test_overdue_follow_up_says_how_late(founder, lead):
     texts = [f.text for f in follow_up_facts(follow_up, sender=founder.user)]
 
     assert "(4 days ago)" in texts[1]
+
+
+def test_facts_never_mention_another_client(founder, customer, lead):
+    Interaction.objects.create(
+        client=lead, kind="note", occurred_at=timezone.now(), summary="Lead private note."
+    )
+
+    texts = " ".join(f.text for f in follow_up_facts(follow_up_for(customer), sender=founder.user))
+
+    assert "Lead private note" not in texts and "Lead Bakery" not in texts
+
+
+def test_user_typed_city_is_quoted(founder, lead):
+    texts = [f.text for f in follow_up_facts(follow_up_for(lead), sender=founder.user)]
+
+    assert "(«Yaoundé», company)" in texts[0]
+
+
+def test_email_draft_keeps_its_subject(founder, lead, stub):
+    stub(result=ReminderDraft(message="Hello", cited=[1], subject=" Our delivery offer "))
+
+    exchange = services.draft_follow_up_message(
+        membership=founder, follow_up=follow_up_for(lead), channel="email", tone="friendly"
+    )
+
+    assert (exchange.subject, exchange.confidence) == ("Our delivery offer", "high")
+
+
+def test_draft_citing_no_fact_is_low_confidence(founder, lead, stub):
+    stub(result=ReminderDraft(message="Hello", cited=[42]))
+
+    exchange = services.draft_follow_up_message(
+        membership=founder, follow_up=follow_up_for(lead), channel="whatsapp", tone="friendly"
+    )
+
+    assert exchange.confidence == "low"

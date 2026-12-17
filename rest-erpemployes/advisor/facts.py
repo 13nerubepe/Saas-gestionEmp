@@ -214,7 +214,14 @@ def company_facts(company, *, today=None):
 
     year_start = today.replace(month=1, day=1)
     for row in billing.revenue_by_client(company, since=year_start, limit=MAX_TOP_CLIENTS):
-        where = ", ".join(part for part in (row["client__city"], row["client__kind"]) if part)
+        where = ", ".join(
+            part
+            for part in (
+                quoted(row["client__city"]) if row["client__city"] else "",
+                row["client__kind"],
+            )
+            if part
+        )
         facts.append(
             Fact(
                 "top_client",
@@ -227,7 +234,9 @@ def company_facts(company, *, today=None):
         )
 
     for prospect in crm.prospects_by_activity(company, limit=MAX_PROSPECTS):
-        where = ", ".join(part for part in (prospect.city, prospect.kind) if part)
+        where = ", ".join(
+            part for part in (quoted(prospect.city) if prospect.city else "", prospect.kind) if part
+        )
         facts.append(
             Fact(
                 "prospect",
@@ -353,7 +362,9 @@ def follow_up_facts(follow_up, *, sender, today=None):
     company, client = follow_up.company, follow_up.client
     money = Money(company)
     sender_name = " ".join(part for part in (sender.first_name, sender.last_name) if part)
-    where = ", ".join(part for part in (client.city, client.kind) if part)
+    where = ", ".join(
+        part for part in (quoted(client.city) if client.city else "", client.kind) if part
+    )
     facts = [
         Fact(
             "sender",

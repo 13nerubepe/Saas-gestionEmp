@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -96,6 +97,9 @@ export class FollowUpMessageDialog {
     readonly error = signal('');
     private readonly phone = signal('');
     private readonly email = signal('');
+    // Cancelled when another follow-up opens: a late answer for client A must
+    // never land in the dialog of client B (wrong recipient, A's account).
+    private requests = new Subscription();
 
     readonly whatsappLink = computed(() => whatsappUrl(this.phone(), this.text()));
     readonly mailtoLink = computed(() => mailtoUrl(this.email(), this.subject(), this.text()));
@@ -104,8 +108,7 @@ export class FollowUpMessageDialog {
         // A new follow-up: start from a blank draft, on the channel planned for it.
         effect(() => {
             const f = this.followUp();
-            if (!f) return;
-            untracked(() => this.reset(f));
+            untracked(() => (f ? this.reset(f) : this.cancelRequests()));
         });
     }
 
@@ -114,7 +117,7 @@ export class FollowUpMessageDialog {
         this.drafting.set(true);
         this.error.set('');
         this.copied.set(false);
-        this.advisor.draftFollowUpMessage(f.id, this.channel(), this.tone()).subscribe({
+        const request = this.advisor.draftFollowUpMessage(f.id, this.channel(), this.tone()).subscribe({
             next: (draft) => {
                 this.text.set(draft.answer);
                 this.subject.set(draft.subject);
@@ -126,6 +129,7 @@ export class FollowUpMessageDialog {
                 this.drafting.set(false);
             }
         });
+        this.requests.add(request);
     }
 
     copy(): void {
@@ -141,6 +145,7 @@ export class FollowUpMessageDialog {
     }
 
     private reset(f: FollowUp): void {
+        this.cancelRequests();
         this.channel.set(f.channel === 'email' ? 'email' : 'whatsapp');
         this.tone.set('friendly');
         this.subject.set('');
@@ -150,12 +155,19 @@ export class FollowUpMessageDialog {
         this.error.set('');
         this.phone.set('');
         this.email.set('');
-        this.crm.getClient(f.client_id).subscribe({
+        const request = this.crm.getClient(f.client_id).subscribe({
             next: (client) => {
                 this.phone.set(client.phone);
                 this.email.set(client.email);
             },
             error: () => undefined // Without contact details the founder picks the recipient.
         });
+        this.requests.add(request);
+    }
+
+    private cancelRequests(): void {
+        this.requests.unsubscribe();
+        this.requests = new Subscription();
+        this.drafting.set(false);
     }
 }
