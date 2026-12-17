@@ -34,6 +34,6 @@
 	# Hashed bundles never change: cache them for a year; index.html is not cached.
 	@hashed path_regexp \.[0-9A-Za-z]{16,}\.(js|css)$
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
-	@index path / /index.html
+	@index path / /index.html /version.json
 	header @index Cache-Control "no-cache"
 }

@@ -31,6 +31,8 @@ services:
       ALLOWED_HOSTS: ${APP_DOMAIN}
       CSRF_TRUSTED_ORIGINS: https://${APP_DOMAIN}
       DEBUG: "False"
+      # Git commit being deployed, passed by deploy.sh; shown by /api/v1/health/.
+      APP_COMMIT: ${APP_COMMIT:-unknown}
     # Migrations run on every start; they are a no-op when nothing changed.
     command: sh -c "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 90 --access-logfile -"
     depends_on:
