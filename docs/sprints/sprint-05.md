@@ -35,9 +35,9 @@ Capacité : vélocité 12-13 points. Engagement : **12 points**.
 
 | Rang | Élément | Valeur | Pts | Statut |
 |---|---|---|---|---|
-| 1 | US-16 + US-20 Fiabilité et orientation, agent juridique | 4 | 4 | À faire |
-| 2 | US-08 Messages de suivi et de prospection rédigés par l'IA | 4 | 3 | À faire |
-| 3 | US-07 Validation des actions et envoi des emails après validation | 4 | 5 | À faire (premier à sortir si le sprint déborde) |
+| 1 | US-16 + US-20 Fiabilité et orientation, agent juridique | 4 | 4 | ✅ Done (PR #10) |
+| 2 | US-08 Messages de suivi et de prospection rédigés par l'IA | 4 | 3 | ✅ Done (PR #11) |
+| 3 | US-07 Validation des actions et envoi des emails après validation | 4 | 5 | ✅ Done (PR #12) |
 
 ## User Stories et critères d'acceptation
 
@@ -103,3 +103,50 @@ Celle du sprint 4 : critères vérifiés, règles métier testées (isolation et
 permissions comprises), specs frontend en CI, une PR par US relue et CI verte,
 migrations propres, aucun secret. Textes de l'interface en français (dette i18n
 acceptée jusqu'au sprint 6). La mise en ligne reste bloquée.
+
+## Bilan du sprint
+
+**12 points livrés sur 12 engagés.** Sprint Goal atteint : le fondateur voit la
+fiabilité de chaque réponse juridique, l'IA rédige le message de chaque suivi,
+et un email ne part qu'après sa validation.
+
+| US | Ce qui a été livré | Vérification |
+|---|---|---|
+| US-16 + US-20 | Fiabilité calculée par le code (aucune citation valide : faible ; passage trop lointain : au plus moyenne), orientation vers un avocat et bouton « Copier le dossier pour mon avocat » | Tests services et API, spec du dossier, navigateur |
+| US-08 | « Rédiger le message » sur chaque suivi (Ma journée, fiche client), faits calculés par l'application, ton cordial ou direct, WhatsApp ou email, brouillon enregistré | Tests des faits, du prompt et des permissions, navigateur |
+| US-07 | Action proposée en attente, validation (texte modifiable) puis envoi, rejet sans envoi, états stricts (409), journal non modifiable, relance d'un envoi en échec, page « Actions à valider » et bandeau dans Ma journée, email ajouté à l'historique du client | Tests de la machine à états et du journal, navigateur (un seul email parti, celui validé) |
+
+**Relecture.** Chaque PR a été relue avant le merge. Points corrigés :
+- requêtes annulées dans le dialogue de message, pour qu'un brouillon d'un
+  client ne s'affiche pas chez un autre ;
+- signal d'exécution déclenché après le commit, pour éviter un double envoi si
+  l'historique client échoue ;
+- objet d'email sur une seule ligne ;
+- ville saisie par l'utilisateur citée entre « ».
+
+**Recette QA (17 décembre).** GO.
+- Backend : ruff, migrations et 217 tests OK. Frontend : 20 specs OK.
+- Parcours de bout en bout dans le navigateur, sur un nouveau compte fondateur.
+  US-16/20 : fiabilité faible, orientation et dossier copié. US-08 : lien
+  WhatsApp avec le numéro, depuis Ma journée et la fiche client. US-07 :
+  exactement un email envoyé (Reply-To = fondateur), aucun après un rejet,
+  email inscrit dans l'historique du client, 403 pour un employé.
+- Non-régression : factures, trésorerie, conseiller et clients s'affichent.
+- Aucun bug trouvé.
+
+**Décisions prises en revue.**
+- Les anciennes réponses juridiques sans texte trouvé sont marquées « faible ».
+- Le journal est protégé par l'ORM. Un trigger PostgreSQL viendra si un audit
+  le demande.
+
+**Dette et risques.**
+- Les prompts `legal-v2` et `follow-up-v1` n'ont tourné qu'avec le faux modèle.
+- La production n'a pas de compte SMTP : les emails validés sont seulement
+  écrits dans les journaux.
+- Le dossier pour l'avocat est en français seulement (dette i18n).
+- La police externe (`fonts.cdnfonts.com`) donne des erreurs de console quand
+  le réseau la bloque : à héberger avec l'application.
+
+**Impediments toujours ouverts.** Accès au serveur et clé Gemini (mise en
+ligne), liste officielle des obligations (US-10), compte SMTP.
+

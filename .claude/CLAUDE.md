@@ -84,7 +84,7 @@ API error `code`) and `agents/`. The API URL is in `src/environments/`.
   after a reload (`authGuard` → `restoreSession()`).
 - The app runs without zone.js: state changed in an HTTP callback must be a
   signal, or the view does not update.
-- Delivered scope is US-01 to US-04: login, sign-up, dashboard (stats
+- Delivered scope (see `docs/product-backlog.md`): login, sign-up, dashboard (stats
   and legal question card), legal assistant (history, follow-ups), profile
   (name, answer language, company details and NIU for founders), clients
   (list, search, record, interaction history; `core/crm/`, `pages/clients/`),
@@ -95,16 +95,23 @@ API error `code`) and `agents/`. The API URL is in `src/environments/`.
   record (`pages/clients/client-follow-ups.ts`), cash for founders (balance, alert threshold, movements,
   forecast at 30/60/90 days; `pages/cash/`), contact import from CSV for
   founders (`pages/clients/client-import.ts`), financial advisor for founders (key figures, who owes what,
-  AI advisor; `core/advisor/`, `pages/advisor/`), client financial card. Dates and numbers use the `fr` locale (`app.config.ts`). The legal form is hidden for employees
+  AI advisor; `core/advisor/`, `pages/advisor/`), client financial card,
+  legal answer reliability and referral to a lawyer with a copyable file
+  (`commons/legal-question/legal-answer-view.ts`, `core/agents/lawyer-brief.ts`),
+  AI-drafted follow-up messages (`commons/follow-up-message/`, WhatsApp and
+  mailto links in `core/messaging.ts`), emails sent after the founder's
+  validation (`commons/email-action/`, `core/agents/actions.service.ts`,
+  "Actions à valider" page `pages/actions/`). Dates and numbers use the `fr` locale (`app.config.ts`). The legal form is hidden for employees
   (`AuthService.isFounder`); founder-only pages (invoices, cash, advisor, legal
-  assistant) are behind `founderGuard`. Product name: `APP_NAME` in `src/app/constants.ts`.
+  assistant, actions to validate) are behind `founderGuard`. Product name: `APP_NAME` in `src/app/constants.ts`.
 - The Sakai template demos were removed. Work-in-progress components for
   later stories (created-user, created-entreprise, assistant-ai,
   prochain-event, activated-desactived, liste-tableau-departement,
   reinitialisation) are kept in the code but not routed.
 - Product Backlog (29 US, status, value, priority, history):
   `docs/product-backlog.md`. Sprint plans: `docs/sprints/` (sprint 3: finance
-  and clients; sprint 4: "Ma journée", follow-ups, cash forecast, obligations).
+  and clients; sprint 4: "Ma journée", follow-ups, cash forecast, obligations;
+  sprint 5: legal reliability, follow-up messages, validated emails).
 
 ## Backend architecture
 
@@ -115,7 +122,7 @@ One Django app per business domain:
 | `core` | abstract `BaseModel`, `CompanyOwnedModel`; health endpoint | shared |
 | `accounts` | `Company`, `User`, `Membership`, `DataRequest` | M1 |
 | `agents` | `Agent`, `Conversation`, `Query`, `Answer`, `Source`, `LegalReference`, `ProposedAction`, `AuditLogEntry`, `UsageRecord` | M2, M3 |
-| `crm` | `Client`, `Interaction`, `FollowUp` (in place); `Opportunity` (planned) | M5 |
+| `crm` | `Client`, `Interaction`, `FollowUp` (in place); `Opportunity` (planned); receivers of agent signals | M5 |
 | `billing` | `Invoice` (invoices and credit notes), `InvoiceLine`, `InvoiceSequence`, `Payment`, `CashMovement` | M4 |
 | `advisor` | `AdvisorExchange`; numbered facts from billing and crm (`facts.py`) | M4, M5 |
 | `documents` | `Document` | M3, M6 |
@@ -154,8 +161,14 @@ Rules:
   rules), `selectors.py` (non-trivial reads) and `tests/`. A view validates
   input, calls a service, returns a response.
 - **`ProposedAction` is a strict state machine**: `pending` → `approved` /
-  `rejected` → `executed`. Transitions go through services only, and each one
-  writes an `AuditLogEntry`.
+  `rejected` → `executed`. Transitions go through services only
+  (`agents/services.py`), lock the row and each one writes an `AuditLogEntry`,
+  which is append-only (the ORM refuses updates and deletes). A failed send
+  stays `approved` with `last_error` and can be retried. The action names its
+  business target as strings (`target_type` "crm.client", `target_id`); once
+  executed, `agents.signals.action_executed` is sent on commit and the business
+  app reacts (`crm/receivers.py` adds an Interaction). Emails go through
+  Django `MAILERS`, built from `EMAIL_URL` (console by default).
 - **No direct LLM SDK call in business code.** Calls go through
   `agents.llm.get_provider()`, so the model can be swapped and tests use a fake.
 - **Agent answers are grounded.** Retrieval first (pgvector, cosine distance
@@ -249,8 +262,13 @@ npm run format
   Answer names the model that answered. On 2026-10-15, `gemini-flash-latest`
   and `gemini-3.7-flash` were overloaded (503) and `gemini-3.8-flash` took about
   15 minutes; `gemini-2.5-flash` is a fast fallback.
-- Advisor prompt `advisor-v1` has only run on the `fake` provider so far:
-  check its answers on Gemini with the fictitious demo data before a demo.
+- Advisor prompt `advisor-v1`, follow-up prompt `follow-up-v1` and legal
+  prompt `legal-v2` (adds `confidence`) have only run on the `fake` provider
+  so far: check them on Gemini with the fictitious demo data before a demo.
+- Legal confidence: `high` needs the closest cited passage within
+  `LEGAL_HIGH_CONFIDENCE_MAX_DISTANCE` (0.30); re-measure with the texts.
+- Production email: no SMTP account yet, `EMAIL_URL=consolemail://` (validated
+  emails are only logged). Set an SMTP URL in `deploy/.env` before real users.
 - Credit notes cancel a whole invoice with no payment; partial credit notes
   are not designed yet.
 - `TIME_ZONE` defaults to `Africa/Douala` for every company; per-company time
