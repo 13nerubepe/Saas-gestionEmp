@@ -9,6 +9,8 @@ import { TextareaModule } from 'primeng/textarea';
 import { CrmService, FollowUp, FollowUpChannel } from '@/app/core/crm/crm.service';
 import { FOLLOW_UP_CHANNEL_ICONS, FOLLOW_UP_CHANNEL_LABELS, localDate, relativeDay, selectOptions } from '@/app/core/crm/crm-labels';
 import { apiErrorMessage } from '@/app/core/api-errors';
+import { AuthService } from '@/app/core/auth/auth.service';
+import { FollowUpMessageDialog } from '@/app/commons/follow-up-message/follow-up-message-dialog';
 
 /**
  * US-05: dated follow-ups on a client record. Plan one, mark it done with a
@@ -17,7 +19,7 @@ import { apiErrorMessage } from '@/app/core/api-errors';
 @Component({
     selector: 'app-client-follow-ups',
     standalone: true,
-    imports: [DatePipe, FormsModule, ButtonModule, InputTextModule, SelectModule, TagModule, TextareaModule],
+    imports: [DatePipe, FormsModule, ButtonModule, InputTextModule, SelectModule, TagModule, TextareaModule, FollowUpMessageDialog],
     template: `
         <section class="card !mb-0 flex flex-col gap-4" aria-labelledby="follow-ups-title">
             <div class="flex items-baseline justify-between gap-2">
@@ -91,7 +93,10 @@ import { apiErrorMessage } from '@/app/core/api-errors';
                                 <p-button label="Reporter" icon="pi pi-check" size="small" [loading]="saving()" [disabled]="!newDate" (onClick)="postpone(f)" />
                             </div>
                         } @else {
-                            <div class="flex justify-end gap-2">
+                            <div class="flex flex-wrap justify-end gap-2">
+                                @if (isFounder()) {
+                                    <p-button label="Rédiger le message" icon="pi pi-sparkles" size="small" [text]="true" (onClick)="messageFor.set(f)" />
+                                }
                                 <p-button label="Reporter" icon="pi pi-calendar" size="small" [text]="true" (onClick)="start(f, 'postpone')" />
                                 <p-button label="Fait" icon="pi pi-check" size="small" [outlined]="true" (onClick)="start(f, 'done')" />
                             </div>
@@ -118,10 +123,15 @@ import { apiErrorMessage } from '@/app/core/api-errors';
                 </details>
             }
         </section>
+
+        <app-follow-up-message-dialog [followUp]="messageFor()" (closed)="messageFor.set(null)" />
     `
 })
 export class ClientFollowUps implements OnInit {
     private readonly crm = inject(CrmService);
+    readonly isFounder = inject(AuthService).isFounder;
+    /** US-08: the follow-up whose message the advisor is drafting. */
+    readonly messageFor = signal<FollowUp | null>(null);
 
     readonly clientId = input.required<string>();
     /** Emitted when a follow-up is done: the client's history gained an entry. */

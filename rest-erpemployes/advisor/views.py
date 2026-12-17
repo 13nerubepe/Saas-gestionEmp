@@ -10,12 +10,14 @@ from advisor.models import AdvisorExchange
 from advisor.serializers import (
     AdvisorExchangeSerializer,
     AskAdvisorSerializer,
+    FollowUpMessageRequestSerializer,
     ReminderRequestSerializer,
 )
-from advisor.services import ask_advisor, draft_payment_reminder
+from advisor.services import ask_advisor, draft_follow_up_message, draft_payment_reminder
 from agents.llm import LLMUnavailable
 from agents.views import AIServiceUnavailable
 from billing.models import Invoice
+from crm.models import FollowUp
 
 logger = logging.getLogger(__name__)
 
@@ -74,5 +76,36 @@ class PaymentReminderView(CompanyScopedMixin, generics.GenericAPIView):
             )
         except LLMUnavailable as exc:
             logger.warning("Reminder draft failed, LLM unavailable: %s", exc)
+            raise AIServiceUnavailable() from exc
+        return Response(AdvisorExchangeSerializer(exchange).data, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(tags=["advisor"], parameters=[COMPANY_HEADER_PARAMETER])
+class FollowUpMessageView(CompanyScopedMixin, generics.GenericAPIView):
+    """US-08: draft the message for a planned follow-up. Nothing is sent.
+
+    Founders only, like the rest of the advisor: the draft may use the
+    client's account.
+    """
+
+    permission_classes = [IsCompanyFounder]
+    queryset = FollowUp.objects.select_related("client", "company")
+    serializer_class = FollowUpMessageRequestSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "llm"
+
+    @extend_schema(
+        request=FollowUpMessageRequestSerializer, responses={201: AdvisorExchangeSerializer}
+    )
+    def post(self, request, pk):
+        follow_up = self.get_object()  # another company's follow-up is a 404
+        serializer = FollowUpMessageRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            exchange = draft_follow_up_message(
+                membership=request.membership, follow_up=follow_up, **serializer.validated_data
+            )
+        except LLMUnavailable as exc:
+            logger.warning("Follow-up message draft failed, LLM unavailable: %s", exc)
             raise AIServiceUnavailable() from exc
         return Response(AdvisorExchangeSerializer(exchange).data, status=status.HTTP_201_CREATED)

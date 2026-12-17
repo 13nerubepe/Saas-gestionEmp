@@ -20,9 +20,10 @@ export interface AdvisorSource {
 
 export interface AdvisorExchange {
     id: string;
-    kind: 'question' | 'reminder';
+    kind: 'question' | 'reminder' | 'follow_up';
     question: string;
     invoice_id: string | null;
+    follow_up_id: string | null;
     subject: string;
     answer: string;
     confidence: AdvisorConfidence;
@@ -36,6 +37,7 @@ export interface AdvisorExchange {
 
 export type ReminderChannel = 'whatsapp' | 'email';
 export type ReminderTone = 'friendly' | 'firm';
+export type FollowUpTone = 'friendly' | 'direct';
 
 /** The financial and commercial advisor agent. Founders only. */
 @Injectable({ providedIn: 'root' })
@@ -54,5 +56,10 @@ export class AdvisorService {
     /** A reminder draft the founder reviews and sends: the agent sends nothing. */
     draftReminder(invoiceId: string, channel: ReminderChannel, tone: ReminderTone): Observable<AdvisorExchange> {
         return this.http.post<AdvisorExchange>(`${ADVISOR_URL}/invoices/${invoiceId}/reminder/`, { channel, tone });
+    }
+
+    /** US-08: the message of a follow-up, drafted for the founder to send. */
+    draftFollowUpMessage(followUpId: string, channel: ReminderChannel, tone: FollowUpTone): Observable<AdvisorExchange> {
+        return this.http.post<AdvisorExchange>(`${ADVISOR_URL}/follow-ups/${followUpId}/message/`, { channel, tone });
     }
 }

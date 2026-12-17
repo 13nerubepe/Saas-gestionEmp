@@ -337,3 +337,6 @@ msgstr "Le nom est manquant."
 #: agents/serializers.py
 msgid "This answer is not reliable enough to decide on. Ask a lawyer or a legal adviser, and give them the question, this answer and the articles cited."
 msgstr "Cette réponse n'est pas assez fiable pour décider. Demandez l'avis d'un avocat ou d'un conseil juridique, en lui transmettant la question, cette réponse et les articles cités."
+
+msgid "Follow-up message draft"
+msgstr "Brouillon de message de suivi"

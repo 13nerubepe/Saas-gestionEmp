@@ -19,6 +19,7 @@ import { AdvisorService, ReminderChannel, ReminderTone } from '@/app/core/adviso
 import { CrmService } from '@/app/core/crm/crm.service';
 import { displayStatus, formatMoney, INVOICE_STATUS_LABELS, INVOICE_STATUS_SEVERITY } from '@/app/core/billing/money';
 import { apiErrorMessage } from '@/app/core/api-errors';
+import { mailtoUrl, whatsappUrl } from '@/app/core/messaging';
 import { AppConstantRoute } from '@/app/constants';
 import { ReasonDialog } from '@/app/commons/reason-dialog';
 
@@ -579,16 +580,12 @@ export class InvoiceDetail implements OnInit {
         });
     }
 
-    /** wa.me needs an international number; otherwise WhatsApp asks for the contact. */
     whatsappUrl(): string {
-        const digits = this.clientPhone.replace(/\D/g, '').replace(/^00/, '');
-        const international = this.clientPhone.trim().startsWith('+') || this.clientPhone.trim().startsWith('00');
-        const target = international && digits.length >= 8 ? digits : '';
-        return `https://wa.me/${target}?text=${encodeURIComponent(this.reminderText)}`;
+        return whatsappUrl(this.clientPhone, this.reminderText);
     }
 
     mailtoUrl(): string {
-        return `mailto:${this.clientEmail}?subject=${encodeURIComponent(this.reminderSubject)}&body=${encodeURIComponent(this.reminderText)}`;
+        return mailtoUrl(this.clientEmail, this.reminderSubject, this.reminderText);
     }
 
     copyReminder(): void {
