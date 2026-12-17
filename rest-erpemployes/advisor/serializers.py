@@ -25,6 +25,11 @@ class ReminderRequestSerializer(serializers.Serializer):
     tone = serializers.ChoiceField(choices=["friendly", "firm"], default="friendly")
 
 
+class FollowUpMessageRequestSerializer(serializers.Serializer):
+    channel = serializers.ChoiceField(choices=["whatsapp", "email"])
+    tone = serializers.ChoiceField(choices=["friendly", "direct"], default="friendly")
+
+
 class CitedFactSerializer(serializers.Serializer):
     number = serializers.IntegerField()
     topic = serializers.CharField()
@@ -36,6 +41,7 @@ class CitedFactSerializer(serializers.Serializer):
 class AdvisorExchangeSerializer(serializers.ModelSerializer):
     sources = CitedFactSerializer(source="cited_facts", many=True)
     invoice_id = serializers.UUIDField(allow_null=True)
+    follow_up_id = serializers.UUIDField(allow_null=True)
     disclaimer = serializers.SerializerMethodField()
     referral_text = serializers.SerializerMethodField()
 
@@ -46,6 +52,7 @@ class AdvisorExchangeSerializer(serializers.ModelSerializer):
             "kind",
             "question",
             "invoice_id",
+            "follow_up_id",
             "subject",
             "answer",
             "confidence",

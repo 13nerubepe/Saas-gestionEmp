@@ -18,20 +18,25 @@ from django.utils.translation import gettext_lazy
 from rest_framework import status
 from rest_framework.exceptions import APIException
 
-from advisor.facts import company_facts, invoice_facts
+from advisor.facts import company_facts, follow_up_facts, invoice_facts
 from advisor.models import AdvisorExchange
 from advisor.prompts import (
     ADVISOR_PROMPT_VERSION,
     ADVISOR_SYSTEM_PROMPT,
+    FOLLOW_UP_PROMPT_VERSION,
+    FOLLOW_UP_SYSTEM_PROMPT,
     REMINDER_SYSTEM_PROMPT,
     AdvisorAnswer,
     ReminderDraft,
     build_advisor_prompt,
+    build_follow_up_prompt,
     build_reminder_prompt,
     system_prompt,
 )
 from agents.llm import get_provider
 from billing.models import Invoice
+from crm.models import FollowUp
+from crm.services import FollowUpClosed
 
 Confidence = AdvisorExchange.Confidence
 
@@ -129,4 +134,38 @@ def draft_payment_reminder(*, membership, invoice, channel, tone):
         fact_count=len(facts),
         model_name=provider.model_name,
         prompt_version=ADVISOR_PROMPT_VERSION,
+    )
+
+
+def draft_follow_up_message(*, membership, follow_up, channel, tone):
+    """US-08: the message for a planned follow-up, for the founder to review and send."""
+    if follow_up.status != FollowUp.Status.OPEN:
+        raise FollowUpClosed()
+
+    user, company = membership.user, membership.company
+    language = user.language
+    facts = follow_up_facts(follow_up, sender=user)
+    provider = get_provider()
+    result = provider.generate_json(
+        system=system_prompt(FOLLOW_UP_SYSTEM_PROMPT, language),
+        prompt=build_follow_up_prompt(facts, channel=channel, tone=tone),
+        schema=ReminderDraft,
+    )
+    cited = _cited(result.cited, facts)
+
+    return AdvisorExchange.objects.create(
+        company=company,
+        user=user,
+        kind=AdvisorExchange.Kind.FOLLOW_UP,
+        question=f"{channel} / {tone}",
+        follow_up=follow_up,
+        language=language,
+        subject=result.subject.strip() if channel == "email" else "",
+        answer=result.message.strip(),
+        # A draft citing none of the facts is not grounded: flag it.
+        confidence=Confidence.HIGH if cited else Confidence.LOW,
+        cited_facts=cited,
+        fact_count=len(facts),
+        model_name=provider.model_name,
+        prompt_version=FOLLOW_UP_PROMPT_VERSION,
     )

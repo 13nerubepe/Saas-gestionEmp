@@ -10,6 +10,8 @@ import { formatMoney } from '@/app/core/billing/money';
 import { apiErrorMessage } from '@/app/core/api-errors';
 import { AppConstantRoute } from '@/app/constants';
 import { FollowUp } from '@/app/core/crm/crm.service';
+import { AuthService } from '@/app/core/auth/auth.service';
+import { FollowUpMessageDialog } from '@/app/commons/follow-up-message/follow-up-message-dialog';
 
 /**
  * US-06 "Ma journée": what to do today, each item one click from its action.
@@ -18,7 +20,7 @@ import { FollowUp } from '@/app/core/crm/crm.service';
 @Component({
     selector: 'app-my-day',
     standalone: true,
-    imports: [DatePipe, RouterLink, ButtonModule, SkeletonModule, TagModule],
+    imports: [DatePipe, RouterLink, ButtonModule, SkeletonModule, TagModule, FollowUpMessageDialog],
     template: `
         <section class="flex flex-col gap-4" aria-labelledby="my-day-title">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -89,8 +91,8 @@ import { FollowUp } from '@/app/core/crm/crm.service';
                         </div>
                         <ul class="m-0 flex list-none flex-col gap-2 p-0">
                             @for (f of d.follow_ups; track f.id) {
-                                <li>
-                                    <a [routerLink]="['/', paths.clients, f.client_id]" class="flex items-center gap-3 rounded-lg border border-surface-200 p-3 text-color no-underline hover:border-primary dark:border-surface-700">
+                                <li class="flex items-center gap-2">
+                                    <a [routerLink]="['/', paths.clients, f.client_id]" class="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-surface-200 p-3 text-color no-underline hover:border-primary dark:border-surface-700">
                                         <i [class]="icons[f.channel] + ' text-primary'" aria-hidden="true"></i>
                                         <span class="min-w-0 flex-1">
                                             <span class="block truncate font-medium">{{ f.reason }}</span>
@@ -98,6 +100,9 @@ import { FollowUp } from '@/app/core/crm/crm.service';
                                         </span>
                                         <p-tag class="shrink-0 whitespace-nowrap" [value]="relative(f)" [severity]="f.is_overdue ? 'danger' : 'info'" />
                                     </a>
+                                    @if (isFounder()) {
+                                        <p-button icon="pi pi-sparkles" [rounded]="true" [text]="true" (onClick)="messageFor.set(f)" [ariaLabel]="'Rédiger le message pour ' + f.client_name" />
+                                    }
                                 </li>
                             } @empty {
                                 <li class="text-sm text-muted-color">Aucun suivi pour aujourd'hui.</li>
@@ -140,10 +145,15 @@ import { FollowUp } from '@/app/core/crm/crm.service';
                 </div>
             }
         </section>
+
+        <app-follow-up-message-dialog [followUp]="messageFor()" (closed)="messageFor.set(null)" />
     `
 })
 export class MyDay implements OnInit {
     private readonly planning = inject(PlanningService);
+    readonly isFounder = inject(AuthService).isFounder;
+    /** US-08: the follow-up whose message the advisor is drafting. */
+    readonly messageFor = signal<FollowUp | null>(null);
 
     readonly day = signal<MyDayData | null>(null);
     readonly error = signal('');

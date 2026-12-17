@@ -99,7 +99,7 @@ def test_company_facts_say_who_owes_what(founder, books):
     assert "30 days late" in overdue.text
 
     assert "1 prospects, 2 active clients" in by_topic["crm"][0].text
-    assert "«Lead Bakery» (Yaoundé, company)" in by_topic["prospect"][0].text
+    assert "«Lead Bakery» («Yaoundé», company)" in by_topic["prospect"][0].text
     assert "never contacted" in by_topic["prospect"][0].text
     assert [f.link_id for f in by_topic["dormant_client"]] == [
         str(Client.objects.get(name="Silent Ltd").id)

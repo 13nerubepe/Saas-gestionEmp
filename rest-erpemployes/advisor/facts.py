@@ -214,7 +214,14 @@ def company_facts(company, *, today=None):
 
     year_start = today.replace(month=1, day=1)
     for row in billing.revenue_by_client(company, since=year_start, limit=MAX_TOP_CLIENTS):
-        where = ", ".join(part for part in (row["client__city"], row["client__kind"]) if part)
+        where = ", ".join(
+            part
+            for part in (
+                quoted(row["client__city"]) if row["client__city"] else "",
+                row["client__kind"],
+            )
+            if part
+        )
         facts.append(
             Fact(
                 "top_client",
@@ -227,7 +234,9 @@ def company_facts(company, *, today=None):
         )
 
     for prospect in crm.prospects_by_activity(company, limit=MAX_PROSPECTS):
-        where = ", ".join(part for part in (prospect.city, prospect.kind) if part)
+        where = ", ".join(
+            part for part in (quoted(prospect.city) if prospect.city else "", prospect.kind) if part
+        )
         facts.append(
             Fact(
                 "prospect",
@@ -337,4 +346,77 @@ def invoice_facts(invoice, *, today=None):
     )
     if other_open:
         facts.append(Fact("invoice", f"The client has {other_open} other unpaid invoices."))
+    return facts
+
+
+CLIENT_STATUS_TEXT = {
+    Client.Status.PROSPECT: "a prospect",
+    Client.Status.ACTIVE: "an active client",
+    Client.Status.INACTIVE: "an inactive client",
+}
+
+
+def follow_up_facts(follow_up, *, sender, today=None):
+    """US-08: what a follow-up message may say about the client and the reason."""
+    today = today or timezone.localdate()
+    company, client = follow_up.company, follow_up.client
+    money = Money(company)
+    sender_name = " ".join(part for part in (sender.first_name, sender.last_name) if part)
+    where = ", ".join(
+        part for part in (quoted(client.city) if client.city else "", client.kind) if part
+    )
+    facts = [
+        Fact(
+            "sender",
+            "Message from "
+            + (f"{quoted(sender_name)} of " if sender_name else "")
+            + f"{quoted(company.name)} to {quoted(client.name)}"
+            + (f", contact person {quoted(client.contact_name)}" if client.contact_name else "")
+            + f". The recipient is {CLIENT_STATUS_TEXT.get(client.status, 'a client')}"
+            + (f" ({where})" if where else "")
+            + ".",
+            "client",
+            str(client.id),
+        ),
+        Fact(
+            "follow_up",
+            f"Reason for this follow-up, written by the founder: "
+            f"{quoted(follow_up.reason, NOTE_LENGTH)}. Planned for "
+            f"{follow_up.due_date.isoformat()}"
+            + (
+                f" ({(today - follow_up.due_date).days} days ago)."
+                if follow_up.due_date < today
+                else "."
+            ),
+            "client",
+            str(client.id),
+        ),
+    ]
+    history = list(client.interactions.order_by("-occurred_at")[:3])
+    for interaction in history:
+        facts.append(
+            Fact(
+                "interaction",
+                f"Interaction {_days_ago(interaction.occurred_at, today)} days ago "
+                f"({interaction.kind}): {quoted(interaction.summary, NOTE_LENGTH)}.",
+                "client",
+                str(client.id),
+            )
+        )
+    if not history:
+        facts.append(
+            Fact("interaction", "No interaction recorded with this client yet: a first contact.")
+        )
+    account = billing.client_financials(client, today=today)
+    if account["invoice_count"]:
+        facts.append(
+            Fact(
+                "account",
+                f"Account: {account['invoice_count']} invoices, invoiced "
+                f"{money(account['invoiced'])}, paid {money(account['paid'])}, balance due "
+                f"{money(account['due'])}, of which {money(account['overdue'])} overdue.",
+                "client",
+                str(client.id),
+            )
+        )
     return facts

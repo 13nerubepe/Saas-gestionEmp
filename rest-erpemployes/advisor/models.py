@@ -16,6 +16,7 @@ class AdvisorExchange(CompanyOwnedModel):
     class Kind(models.TextChoices):
         QUESTION = "question", _("Question")
         REMINDER = "reminder", _("Payment reminder draft")
+        FOLLOW_UP = "follow_up", _("Follow-up message draft")
 
     class Confidence(models.TextChoices):
         HIGH = "high", _("High")
@@ -29,6 +30,10 @@ class AdvisorExchange(CompanyOwnedModel):
     question = models.TextField(blank=True)
     invoice = models.ForeignKey(
         "billing.Invoice", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    # US-08: the follow-up a message was drafted for.
+    follow_up = models.ForeignKey(
+        "crm.FollowUp", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     language = models.CharField(max_length=5, choices=settings.LANGUAGES)
     subject = models.CharField(max_length=255, blank=True)
