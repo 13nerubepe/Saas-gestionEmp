@@ -356,8 +356,11 @@ msgid "Follow-up — %(client)s: %(reason)s"
 msgstr "Suivi — %(client)s : %(reason)s"
 
 #, python-format
-msgid "Email sent after your validation: %(subject)s"
-msgstr "Email envoyé après votre validation : %(subject)s"
+msgid "Email sent to %(to)s after your validation: %(subject)s"
+msgstr "Email envoyé à %(to)s après votre validation : %(subject)s"
+
+msgid "The subject must fit on one line."
+msgstr "L'objet doit tenir sur une seule ligne."
 
 msgid "Send an email"
 msgstr "Envoyer un email"

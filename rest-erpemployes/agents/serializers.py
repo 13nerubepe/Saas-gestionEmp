@@ -127,9 +127,18 @@ class AuditLogEntrySerializer(serializers.ModelSerializer):
         return entry.actor.get_full_name() or entry.actor.email
 
 
+def single_line(value):
+    """An email subject is a header: a line break would make the send fail."""
+    if "\n" in value or "\r" in value:
+        raise serializers.ValidationError(
+            _("The subject must fit on one line."), code="subject_multiline"
+        )
+    return value
+
+
 class EmailPayloadSerializer(serializers.Serializer):
     to = serializers.EmailField()
-    subject = serializers.CharField(max_length=255)
+    subject = serializers.CharField(max_length=255, validators=[single_line])
     body = serializers.CharField(max_length=10000)
 
 
@@ -162,7 +171,7 @@ class ProposedActionSerializer(serializers.ModelSerializer):
 class ApproveActionSerializer(serializers.Serializer):
     """The founder may correct the text before it leaves."""
 
-    subject = serializers.CharField(max_length=255, required=False)
+    subject = serializers.CharField(max_length=255, required=False, validators=[single_line])
     body = serializers.CharField(max_length=10000, required=False)
 
 

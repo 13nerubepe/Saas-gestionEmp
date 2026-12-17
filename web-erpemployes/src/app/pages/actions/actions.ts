@@ -68,12 +68,16 @@ interface Edit {
 
             @if (failed().length) {
                 <section class="mt-8 flex flex-col gap-4" aria-labelledby="failed-title">
-                    <h2 id="failed-title" class="!m-0 !text-lg !font-semibold">Envois en échec ({{ failed().length }})</h2>
+                    <h2 id="failed-title" class="!m-0 !text-lg !font-semibold">Validées, pas encore envoyées ({{ failed().length }})</h2>
                     @for (a of failed(); track a.id) {
                         <article class="card !mb-0 flex flex-wrap items-center justify-between gap-3">
                             <div class="min-w-0">
                                 <h3 class="!m-0 !text-base !font-semibold">{{ a.title }}</h3>
-                                <p class="!m-0 text-sm text-red-600">{{ a.last_error }} ({{ a.attempts }} essai{{ a.attempts > 1 ? 's' : '' }})</p>
+                                @if (a.last_error) {
+                                    <p class="!m-0 text-sm text-red-600">{{ a.last_error }} ({{ a.attempts }} essai{{ a.attempts > 1 ? 's' : '' }})</p>
+                                } @else {
+                                    <p class="!m-0 text-sm text-muted-color">L'envoi n'a pas abouti. Vous pouvez le relancer.</p>
+                                }
                             </div>
                             <p-button label="Réessayer" icon="pi pi-refresh" [outlined]="true" [loading]="busy() === a.id" (onClick)="retry(a)" />
                         </article>
@@ -83,6 +87,9 @@ interface Edit {
 
             <section class="mt-8 flex flex-col gap-3" aria-labelledby="history-title">
                 <h2 id="history-title" class="!m-0 !text-lg !font-semibold">Historique</h2>
+                @if (truncated()) {
+                    <p class="!m-0 text-xs text-muted-color">Seules les 25 actions les plus récentes de chaque état sont affichées.</p>
+                }
                 @for (a of history(); track a.id) {
                     <details class="card !mb-0 text-sm">
                         <summary class="flex cursor-pointer flex-wrap items-center gap-2">
@@ -118,6 +125,8 @@ export class Actions implements OnInit {
     readonly loading = signal(true);
     readonly busy = signal<string | null>(null);
     readonly error = signal('');
+    /** Only the 25 most recent of each state are shown. */
+    readonly truncated = signal(false);
     edits: Record<string, Edit> = {};
 
     ngOnInit(): void {
@@ -152,7 +161,9 @@ export class Actions implements OnInit {
             next: ({ pending, approved, executed, rejected }) => {
                 this.edits = Object.fromEntries(pending.results.map((a) => [a.id, { subject: a.payload.subject, body: a.payload.body }]));
                 this.pending.set(pending.results);
-                this.failed.set(approved.results.filter((a) => a.last_error));
+                // Approved but not executed: the send failed or was interrupted.
+                this.failed.set(approved.results);
+                this.truncated.set(pending.count > pending.results.length || executed.count > executed.results.length || rejected.count > rejected.results.length);
                 const done = [...executed.results, ...rejected.results];
                 this.history.set(done.sort((x, y) => (y.executed_at ?? y.decided_at ?? '').localeCompare(x.executed_at ?? x.decided_at ?? '')));
                 this.loading.set(false);

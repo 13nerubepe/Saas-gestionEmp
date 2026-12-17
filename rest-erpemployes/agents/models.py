@@ -171,7 +171,13 @@ class AppendOnlyQuerySet(models.QuerySet):
 
 
 class AuditLogEntry(CompanyOwnedModel):
-    """One step of an agent action. Append-only: never updated, never deleted."""
+    """One step of an agent action. Append-only: never updated, never deleted.
+
+    Enforced by the ORM (save on an existing row, delete and queryset
+    update/delete raise), which covers every code path of the application.
+    Raw SQL and the cascade when a whole Company is erased (GDPR) are not
+    blocked; a PostgreSQL trigger would be the next step if auditors ask.
+    """
 
     class Event(models.TextChoices):
         PROPOSED = "proposed", _("Proposed")

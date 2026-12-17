@@ -10,6 +10,7 @@ from accounts.tenancy import COMPANY_HEADER
 from accounts.tests.factories import MembershipFactory
 from agents import services
 from agents.models import AuditLogEntry, ProposedAction
+from agents.signals import action_executed
 
 pytestmark = pytest.mark.django_db
 
@@ -177,3 +178,33 @@ def test_actions_are_founder_only_and_scoped(founder):
     assert intruder.get("/api/v1/agents/actions/").data["count"] == 0
     assert ProposedAction.objects.get(pk=action.pk).status == "pending"
     assert mail.outbox == []
+
+
+def test_a_failing_listener_never_undoes_the_send(founder, django_capture_on_commit_callbacks):
+    def broken(sender, **kwargs):
+        raise RuntimeError("crm is down")
+
+    action_executed.connect(broken, dispatch_uid="test-broken")
+    try:
+        with django_capture_on_commit_callbacks(execute=True):
+            action = services.approve_action(propose(founder), user=founder.user)
+    finally:
+        action_executed.disconnect(dispatch_uid="test-broken")
+
+    action.refresh_from_db()
+    assert action.status == "executed"
+    assert events(action) == ["proposed", "approved", "executed"]
+    with pytest.raises(services.InvalidActionState):  # no second email
+        services.execute_action(action, user=founder.user)
+    assert len(mail.outbox) == 1
+
+
+def test_multiline_subject_cannot_be_approved(founder):
+    action = propose(founder)
+
+    response = api_for(founder).post(
+        f"/api/v1/agents/actions/{action.id}/approve/", {"subject": "A\r\nB"}, format="json"
+    )
+
+    assert response.status_code == 400
+    assert ProposedAction.objects.get(pk=action.pk).status == "pending"

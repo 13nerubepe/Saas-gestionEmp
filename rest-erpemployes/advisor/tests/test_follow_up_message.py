@@ -209,7 +209,9 @@ def send_url(exchange):
     return f"/api/v1/advisor/exchanges/{exchange.id}/send-email/"
 
 
-def test_follow_up_email_is_sent_only_after_approval_and_joins_the_history(founder, lead):
+def test_follow_up_email_is_sent_only_after_approval_and_joins_the_history(
+    founder, lead, django_capture_on_commit_callbacks
+):
     api = api_for(founder)
     draft = api.post(url(follow_up_for(lead)), {"channel": "email"}, format="json").data
     exchange = AdvisorExchange.objects.get(pk=draft["id"])
@@ -224,13 +226,18 @@ def test_follow_up_email_is_sent_only_after_approval_and_joins_the_history(found
     assert proposed.data["title"].startswith("Suivi — Lead Bakery")
     assert mail.outbox == [] and not lead.interactions.exists()
 
-    approved = api.post(f"/api/v1/agents/actions/{proposed.data['id']}/approve/", {}, format="json")
+    with django_capture_on_commit_callbacks(execute=True):
+        approved = api.post(
+            f"/api/v1/agents/actions/{proposed.data['id']}/approve/", {}, format="json"
+        )
 
     assert approved.data["status"] == "executed"
     assert mail.outbox[0].to == ["lead@example.com"]
     interaction = lead.interactions.get()
     assert interaction.kind == "email"
-    assert interaction.summary.startswith("Email envoyé après votre validation : Fake subject.")
+    assert interaction.summary.startswith(
+        "Email envoyé à lead@example.com après votre validation : Fake subject."
+    )
     assert "Edited body." in interaction.summary
 
 
@@ -293,3 +300,14 @@ def test_send_email_is_founder_only_and_scoped(founder, lead):
     assert (
         api_for(MembershipFactory()).post(exchange_url, payload, format="json").status_code == 404
     )
+
+
+def test_subject_on_several_lines_is_refused(founder, lead):
+    draft = api_for(founder).post(url(follow_up_for(lead)), {"channel": "email"}, format="json")
+    response = api_for(founder).post(
+        send_url(AdvisorExchange.objects.get(pk=draft.data["id"])),
+        {"to": "a@example.com", "subject": "Hello\nBcc: x@example.com", "body": "B"},
+        format="json",
+    )
+    assert response.status_code == 400
+    assert "subject" in response.data

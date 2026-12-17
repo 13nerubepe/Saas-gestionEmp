@@ -254,9 +254,19 @@ def execute_action(action, *, user):
     action.last_error = ""
     action.save()
     _log(action, Event.EXECUTED, user, attempt=action.attempts)
-    # Business apps record the effect (e.g. crm adds an Interaction).
-    action_executed.send(sender=ProposedAction, action=action, user=user)
+    # Business apps record the effect (e.g. crm adds an Interaction) once the
+    # "executed" state is committed: a failing receiver must never roll it
+    # back, or a retry would send the email a second time.
+    transaction.on_commit(lambda: _announce_executed(action, user))
     return action
+
+
+def _announce_executed(action, user):
+    for receiver, result in action_executed.send_robust(
+        sender=ProposedAction, action=action, user=user
+    ):
+        if isinstance(result, Exception):
+            logger.error("Action %s was executed but %s failed: %r", action.pk, receiver, result)
 
 
 def _send_email(action, *, reply_to):

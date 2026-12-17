@@ -4,6 +4,7 @@ from django.utils.translation import gettext_noop
 from rest_framework import serializers
 
 from advisor.models import AdvisorExchange
+from agents.serializers import single_line
 
 # Added by the application, never generated: always present, translated.
 ADVISOR_DISCLAIMER = gettext_noop(
@@ -34,7 +35,7 @@ class SendDraftSerializer(serializers.Serializer):
     """The draft as the founder edited it, and who receives it."""
 
     to = serializers.EmailField()
-    subject = serializers.CharField(max_length=255)
+    subject = serializers.CharField(max_length=255, validators=[single_line])
     body = serializers.CharField(max_length=10000)
 
 

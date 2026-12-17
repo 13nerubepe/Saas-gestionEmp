@@ -20,8 +20,9 @@ def record_sent_email(sender, action, user, **kwargs):
         return
     payload = action.payload
     with translation.override(user.language):
-        heading = _("Email sent after your validation: %(subject)s") % {
-            "subject": payload["subject"]
+        heading = _("Email sent to %(to)s after your validation: %(subject)s") % {
+            "to": payload["to"],
+            "subject": payload["subject"],
         }
     Interaction.objects.create(
         client=client,
