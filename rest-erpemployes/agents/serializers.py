@@ -13,6 +13,14 @@ LEGAL_DISCLAIMER = gettext_noop(
 )
 
 
+# US-20: the professional is not a user of the application; the founder gets
+# a file to send them (built by the client from the answer).
+LEGAL_REFERRAL = gettext_noop(
+    "This answer is not reliable enough to decide on. Ask a lawyer or a legal "
+    "adviser, and give them the question, this answer and the articles cited."
+)
+
+
 class AskLegalQuestionSerializer(serializers.Serializer):
     question = serializers.CharField(min_length=3, max_length=2000)
     conversation_id = serializers.UUIDField(
@@ -47,6 +55,7 @@ class AnswerSerializer(serializers.ModelSerializer):
     answer = serializers.CharField(source="text")
     sources = SourceSerializer(many=True)
     disclaimer = serializers.SerializerMethodField()
+    referral_text = serializers.SerializerMethodField()
 
     class Meta:
         model = Answer
@@ -56,6 +65,9 @@ class AnswerSerializer(serializers.ModelSerializer):
             "question",
             "answer",
             "found_sources",
+            "confidence",
+            "referral",
+            "referral_text",
             "sources",
             "disclaimer",
             "created_at",
@@ -67,6 +79,12 @@ class AnswerSerializer(serializers.ModelSerializer):
         # the same, in the language the question was asked in.
         with translation.override(answer.query.language):
             return _(LEGAL_DISCLAIMER)
+
+    def get_referral_text(self, answer) -> str:
+        if not answer.referral:
+            return ""
+        with translation.override(answer.query.language):
+            return _(LEGAL_REFERRAL)
 
 
 class ConversationSerializer(serializers.ModelSerializer):

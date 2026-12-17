@@ -11,7 +11,7 @@ OVERLOADED = errors.ServerError(503, {"error": {"code": 503, "message": "high de
 
 
 class Response:
-    text = '{"answer": "Six months.", "cited": [1]}'
+    text = '{"answer": "Six months.", "cited": [1], "confidence": "high"}'
 
 
 @pytest.fixture

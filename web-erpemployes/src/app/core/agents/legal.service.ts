@@ -16,12 +16,19 @@ export interface LegalSource {
     effective_date: string | null;
 }
 
+/** US-16. Empty for answers given before reliability was measured. */
+export type LegalConfidence = 'high' | 'medium' | 'low' | '';
+
 export interface LegalAnswer {
     id: string;
     conversation_id: string;
     question: string;
     answer: string;
     found_sources: boolean;
+    confidence: LegalConfidence;
+    /** US-20: the answer is too fragile to decide on, see a lawyer. */
+    referral: boolean;
+    referral_text: string;
     sources: LegalSource[];
     disclaimer: string;
     created_at: string;
