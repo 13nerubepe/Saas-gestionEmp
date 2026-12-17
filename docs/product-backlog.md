@@ -1,6 +1,6 @@
 # Product Backlog — GestionEmp
 
-Mis à jour le 19 novembre 2026, à la fin du sprint 4 (sur 8).
+Mis à jour le 17 décembre 2026, à la fin du sprint 5 (sur 8).
 
 > **Sources.** La répartition des 29 US par cas d'utilisation et la description
 > de chaque cas viennent de `diagrams/diagramme_de_cas_d_utilisation_uml_2.html`.
@@ -52,10 +52,10 @@ décisions prises avec les bons chiffres.
 | ID | User Story | Valeur | Pts | Statut |
 |---|---|---|---|---|
 | US-11 | En tant que fondateur, je veux poser toutes mes questions (droit, comptabilité, fiscalité) au même endroit, afin de ne pas chercher quel assistant utiliser. | 3 | 5 | ⬜ |
-| US-16 | En tant que fondateur, je veux connaître le niveau de confiance de chaque réponse d'un agent, afin de savoir quand m'y fier. | 4 | 2 | 🟡 Fait pour le conseiller financier. Reste : l'agent juridique. |
-| US-20 | En tant que fondateur, je veux être orienté vers un professionnel (avocat, expert-comptable) quand l'agent atteint ses limites, afin de ne pas décider sur une réponse fragile. | 4 | 2 | 🟡 Fait pour le conseiller financier. Reste : l'agent juridique. |
-| US-07 | En tant que fondateur, je veux valider ou rejeter chaque action qu'un agent propose (envoyer un email, émettre un document), afin que rien ne parte sans mon accord. | 4 | 5 | ⬜ Prérequis de toute action externe d'un agent. |
-| US-09 | En tant que fondateur, je veux consulter le journal de tout ce que les agents ont fait, afin de pouvoir vérifier et justifier. | 3 | 3 | 🟡 Les échanges du conseiller sont enregistrés. Reste : journal commun et écran. |
+| US-16 | En tant que fondateur, je veux connaître le niveau de confiance de chaque réponse d'un agent, afin de savoir quand m'y fier. | 4 | 2 | ✅ Sprint 5 (conseiller financier au sprint 3, agent juridique au sprint 5) |
+| US-20 | En tant que fondateur, je veux être orienté vers un professionnel (avocat, expert-comptable) quand l'agent atteint ses limites, afin de ne pas décider sur une réponse fragile. | 4 | 2 | ✅ Sprint 5 (avocat pour l'agent juridique, avec dossier à transmettre ; expert-comptable pour le conseiller) |
+| US-07 | En tant que fondateur, je veux valider ou rejeter chaque action qu'un agent propose (envoyer un email, émettre un document), afin que rien ne parte sans mon accord. | 4 | 5 | ✅ Sprint 5 pour les emails (relances, messages de suivi). L'émission de documents suivra avec US-13. |
+| US-09 | En tant que fondateur, je veux consulter le journal de tout ce que les agents ont fait, afin de pouvoir vérifier et justifier. | 3 | 3 | 🟡 Échanges du conseiller enregistrés ; journal non modifiable des actions et historique sur « Actions à valider » (sprint 5). Reste : un écran commun à toutes les réponses des agents. |
 | US-21 | En tant que fondateur, je veux régler le niveau d'autonomie de chaque agent, afin de choisir ce qu'il peut préparer seul. | 2 | 3 | ⬜ |
 | US-28 | En tant que fondateur, je veux suivre ce que me coûte l'utilisation des agents, afin de maîtriser mon budget. | 2 | 3 | ⬜ |
 
@@ -83,7 +83,7 @@ décisions prises avec les bons chiffres.
 | US-03 | En tant que fondateur, je veux une fiche par client et prospect, afin d'avoir toutes ses informations au même endroit. | 5 | 3 | ✅ Sprint 3 |
 | US-04 | En tant que fondateur, je veux noter chaque échange avec un client, afin de reprendre une relation là où je l'ai laissée. | 4 | — | ✅ Sprint 3 (avec US-03) |
 | US-05 | En tant que fondateur, je veux programmer un suivi daté pour un client ou un prospect, afin de ne jamais oublier de le recontacter. | 5 | 3 | ✅ Sprint 4 |
-| US-08 | En tant que fondateur, je veux qu'un agent rédige mes emails et messages aux clients, afin de relancer et prospecter plus vite. | 4 | 3 | 🟡 Les relances d'impayés sont rédigées (sprint 3). Reste : messages de suivi et de prospection, et envoi après validation (dépend d'US-07). |
+| US-08 | En tant que fondateur, je veux qu'un agent rédige mes emails et messages aux clients, afin de relancer et prospecter plus vite. | 4 | 3 | ✅ Sprint 5 (relances au sprint 3 ; messages de suivi et de prospection, envoi après validation au sprint 5) |
 | US-18 | En tant que fondateur, je veux suivre mes opportunités dans un pipeline, afin de savoir ce que je peux signer et quand. | 3 | 5 | ⬜ |
 | US-23 | En tant que fondateur, je veux importer mes contacts (CSV, carnet du téléphone), afin de démarrer sans tout ressaisir. | 3 | 3 | ✅ Sprint 4, à la place d'US-10 |
 
@@ -118,15 +118,16 @@ Ils n'apportent pas de valeur seuls, mais conditionnent celle des US.
 
 ## Où en est-on
 
-| Fin du sprint 4 | Nombre | User Stories |
+| Fin du sprint 5 | Nombre | User Stories |
 |---|---|---|
-| ✅ Done | 10 | US-01, 02, 03, 04, 05, 06, 14, 15, 17, 23 |
-| 🟡 Partielles | 6 | US-08, 09, 12, 16, 19, 20 |
-| ⬜ À faire | 13 | US-07, 10, 11, 13, 18, 21, 22, 24, 25, 26, 27, 28, 29 |
+| ✅ Done | 14 | US-01, 02, 03, 04, 05, 06, 07, 08, 14, 15, 16, 17, 20, 23 |
+| 🟡 Partielles | 3 | US-09, 12, 19 |
+| ⬜ À faire | 12 | US-10, 11, 13, 18, 21, 22, 24, 25, 26, 27, 28, 29 |
 
-À la fin du sprint 3 : 6 Done, 7 partielles, 16 à faire. Les modules M4
-(finance) et M5 (clients) sont presque terminés ; M7 (pilotage) a démarré avec
-« Ma journée » ; M6 (collaborateurs) n'a pas commencé.
+À la fin du sprint 4 : 10 Done, 6 partielles, 13 à faire. Le module M2
+(contrôle des agents) a démarré pour de bon : fiabilité, orientation vers un
+professionnel et validation humaine avant tout envoi. M5 (clients) est presque
+terminé (reste le pipeline, US-18). M6 (collaborateurs) n'a pas commencé.
 
 ## Évolution du backlog
 
@@ -139,6 +140,8 @@ Ils n'apportent pas de valeur seuls, mais conditionnent celle des US.
 | Revue du sprint 3 | US-12 (textes comptables) reportée, faute de textes fournis ; déploiement et i18n non faits | Ne pas citer de textes de loi qu'on n'a pas : la fiabilité passe avant tout |
 | Planning du sprint 4 | **Changement par rapport au deck du sprint 3** : US-05, 06, 10 et la prévision d'US-17 passent devant US-07/09 et l'i18n (voir `sprints/sprint-04.md`) | Aujourd'hui l'agent n'envoie rien seul : la validation humaine n'apporte de la valeur qu'avec l'envoi automatique. Le fondateur a d'abord besoin de savoir quoi faire chaque jour |
 | Pendant le sprint 4 | US-10 pas Ready (liste officielle non fournie) : remplacée par US-23. Mise en ligne bloquée. US-17 complétée par la prévision. | Ne jamais afficher une échéance fiscale sans source, et livrer quand même de la valeur (import de contacts) |
+| Planning du sprint 5 | Mise en ligne et US-10 toujours bloquées : le sprint prend US-16/20 (agent juridique), US-08 (messages de suivi) et US-07 (envoi après validation), voir `sprints/sprint-05.md` | Le fondateur doit savoir quand se fier à l'agent, et l'IA doit l'aider à prospecter (retour du professeur) |
+| Revue du sprint 5 | 12 points sur 12 livrés. Décision en revue : les anciennes réponses juridiques sans texte trouvé sont marquées « faible » | Une réponse qui ne cite rien ne doit pas paraître fiable |
 
 ## Ordre de priorité des US restantes
 
@@ -146,13 +149,11 @@ Rang par valeur divisée par effort, puis par dépendances.
 
 | Rang | Élément | Valeur | Pts | Note |
 |---|---|---|---|---|
-| 1 | Mise en ligne et validation de l'IA | (enabler) | 2 | Sprint 5 (bloquée au sprint 4) |
-| 2 | US-10 Calendrier des obligations | 5 | 5 | Sprint 5, si la liste officielle est fournie avant le planning |
-| 3 | US-16 et US-20 pour l'agent juridique | 4 | 4 | Sprint 5 : petit effort, fiabilité de l'agent phare |
-| 4 | US-07 Validation des actions, puis US-08 envoi des emails | 4 | 8 | Ensemble : l'agent envoie enfin, sous contrôle. Sprint 5 si US-10 n'est pas Ready, sinon sprint 6 |
-| 5 | US-12 Questions comptables sur textes | 4 | 3 | Dès que les textes sont fournis |
-| 6 | US-13 Brouillons de contrats | 4 | 8 | |
-| 7 | US-09 Journal d'audit | 3 | 3 | |
-| 8 | US-18 Pipeline | 3 | 5 | |
-| 9 | US-24, 25, 26, 27 (collaborateurs) | 2-3 | 16 | Bloc M6, sprints 6-7 |
-| 10 | US-22, 11, 21, 28, 29 | 2-3 | 22 | Sprints 7-8, ou après le projet |
+| 1 | Mise en ligne, validation de l'IA réelle et compte SMTP | (enabler) | 2 | Sprint 6 (bloquée aux sprints 4 et 5) |
+| 2 | US-10 Calendrier des obligations | 5 | 5 | Sprint 6, si la liste officielle est fournie avant le planning |
+| 3 | US-12 Questions comptables sur textes | 4 | 3 | Dès que les textes sont fournis |
+| 4 | US-13 Brouillons de contrats | 4 | 8 | Réutilise la validation d'US-07 pour émettre un document |
+| 5 | US-09 Journal d'audit (écran commun) | 3 | 1 | Le journal existe, reste l'écran |
+| 6 | US-18 Pipeline | 3 | 5 | |
+| 7 | US-24, 25, 26, 27 (collaborateurs) | 2-3 | 16 | Bloc M6, sprints 6-7 |
+| 8 | US-22, 11, 21, 28, 29 | 2-3 | 22 | US-22 obligatoire avant de vrais utilisateurs |

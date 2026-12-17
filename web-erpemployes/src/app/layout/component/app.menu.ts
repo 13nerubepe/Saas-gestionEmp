@@ -35,7 +35,8 @@ export class AppMenu {
                           { label: 'Assistant juridique', icon: 'pi pi-fw pi-briefcase', routerLink: ['/' + AppConstantRoute.Legal_Assistant_PATH] },
                           { label: 'Factures', icon: 'pi pi-fw pi-file', routerLink: ['/' + AppConstantRoute.Invoices_PATH] },
                           { label: 'Trésorerie', icon: 'pi pi-fw pi-wallet', routerLink: ['/' + AppConstantRoute.Cash_PATH] },
-                          { label: 'Conseiller financier', icon: 'pi pi-fw pi-sparkles', routerLink: ['/' + AppConstantRoute.Advisor_PATH] }
+                          { label: 'Conseiller financier', icon: 'pi pi-fw pi-sparkles', routerLink: ['/' + AppConstantRoute.Advisor_PATH] },
+                          { label: 'Actions à valider', icon: 'pi pi-fw pi-check-square', routerLink: ['/' + AppConstantRoute.Actions_PATH] }
                       ]
                     : []),
                 { label: 'Mon profil', icon: 'pi pi-fw pi-user', routerLink: ['/' + AppConstantRoute.Profile_PATH] }

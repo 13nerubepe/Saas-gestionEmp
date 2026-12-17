@@ -12,9 +12,16 @@ from advisor.serializers import (
     AskAdvisorSerializer,
     FollowUpMessageRequestSerializer,
     ReminderRequestSerializer,
+    SendDraftSerializer,
 )
-from advisor.services import ask_advisor, draft_follow_up_message, draft_payment_reminder
+from advisor.services import (
+    ask_advisor,
+    draft_follow_up_message,
+    draft_payment_reminder,
+    propose_draft_email,
+)
 from agents.llm import LLMUnavailable
+from agents.serializers import ProposedActionSerializer
 from agents.views import AIServiceUnavailable
 from billing.models import Invoice
 from crm.models import FollowUp
@@ -109,3 +116,26 @@ class FollowUpMessageView(CompanyScopedMixin, generics.GenericAPIView):
             logger.warning("Follow-up message draft failed, LLM unavailable: %s", exc)
             raise AIServiceUnavailable() from exc
         return Response(AdvisorExchangeSerializer(exchange).data, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(tags=["advisor"], parameters=[COMPANY_HEADER_PARAMETER])
+class SendDraftView(CompanyScopedMixin, generics.GenericAPIView):
+    """US-07: turn a reminder or follow-up draft into an email to validate.
+
+    Creates a pending action (GET /agents/actions/?status=pending); nothing
+    is sent until the founder approves it.
+    """
+
+    permission_classes = [IsCompanyFounder]
+    queryset = AdvisorExchange.objects.select_related("invoice__client", "follow_up__client")
+    serializer_class = SendDraftSerializer
+
+    @extend_schema(request=SendDraftSerializer, responses={201: ProposedActionSerializer})
+    def post(self, request, pk):
+        exchange = self.get_object()  # another company's draft is a 404
+        serializer = SendDraftSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        action = propose_draft_email(
+            membership=request.membership, exchange=exchange, **serializer.validated_data
+        )
+        return Response(ProposedActionSerializer(action).data, status=status.HTTP_201_CREATED)

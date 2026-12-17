@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+from django.core import mail
 from django.utils import timezone
 
 from accounts.models import Membership
@@ -199,3 +200,114 @@ def test_draft_citing_no_fact_is_low_confidence(founder, lead, stub):
     )
 
     assert exchange.confidence == "low"
+
+
+# US-07: the founder sends a draft by email, after validation.
+
+
+def send_url(exchange):
+    return f"/api/v1/advisor/exchanges/{exchange.id}/send-email/"
+
+
+def test_follow_up_email_is_sent_only_after_approval_and_joins_the_history(
+    founder, lead, django_capture_on_commit_callbacks
+):
+    api = api_for(founder)
+    draft = api.post(url(follow_up_for(lead)), {"channel": "email"}, format="json").data
+    exchange = AdvisorExchange.objects.get(pk=draft["id"])
+
+    proposed = api.post(
+        send_url(exchange),
+        {"to": "lead@example.com", "subject": draft["subject"], "body": "Edited body."},
+        format="json",
+    )
+    assert proposed.status_code == 201, proposed.data
+    assert proposed.data["status"] == "pending"
+    assert proposed.data["title"].startswith("Suivi — Lead Bakery")
+    assert mail.outbox == [] and not lead.interactions.exists()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        approved = api.post(
+            f"/api/v1/agents/actions/{proposed.data['id']}/approve/", {}, format="json"
+        )
+
+    assert approved.data["status"] == "executed"
+    assert mail.outbox[0].to == ["lead@example.com"]
+    interaction = lead.interactions.get()
+    assert interaction.kind == "email"
+    assert interaction.summary.startswith(
+        "Email envoyé à lead@example.com après votre validation : Fake subject."
+    )
+    assert "Edited body." in interaction.summary
+
+
+def test_rejected_email_leaves_no_trace_in_the_history(founder, lead):
+    api = api_for(founder)
+    draft = api.post(url(follow_up_for(lead)), {"channel": "email"}, format="json").data
+    exchange = AdvisorExchange.objects.get(pk=draft["id"])
+    proposed = api.post(
+        send_url(exchange), {"to": "lead@example.com", "subject": "S", "body": "B"}, format="json"
+    ).data
+
+    api.post(f"/api/v1/agents/actions/{proposed['id']}/reject/", {"reason": "No"}, format="json")
+
+    assert mail.outbox == [] and not lead.interactions.exists()
+
+
+def test_payment_reminder_can_be_proposed_by_email(founder, customer):
+    invoice = customer.invoices.get()
+    api = api_for(founder)
+    draft = api.post(
+        f"/api/v1/advisor/invoices/{invoice.id}/reminder/", {"channel": "email"}, format="json"
+    ).data
+
+    proposed = api.post(
+        send_url(AdvisorExchange.objects.get(pk=draft["id"])),
+        {"to": "late@example.com", "subject": "S", "body": "B"},
+        format="json",
+    )
+
+    assert proposed.status_code == 201
+    assert proposed.data["target_id"] == str(customer.id)
+    assert invoice.number in proposed.data["title"]
+
+
+def test_a_question_is_not_an_email_draft(founder, lead, stub):
+    question = AdvisorExchange.objects.create(
+        company=founder.company,
+        user=founder.user,
+        kind="question",
+        language="fr",
+        answer="x",
+        confidence="low",
+    )
+
+    response = api_for(founder).post(
+        send_url(question), {"to": "a@example.com", "subject": "S", "body": "B"}, format="json"
+    )
+
+    assert response.status_code == 409
+    assert response.data["code"] == "not_an_email_draft"
+
+
+def test_send_email_is_founder_only_and_scoped(founder, lead):
+    draft = api_for(founder).post(url(follow_up_for(lead)), {"channel": "email"}, format="json")
+    exchange_url = send_url(AdvisorExchange.objects.get(pk=draft.data["id"]))
+    payload = {"to": "a@example.com", "subject": "S", "body": "B"}
+    employee = api_for(MembershipFactory(company=founder.company, role=Membership.Role.EMPLOYEE))
+
+    assert employee.post(exchange_url, payload, format="json").status_code == 403
+    assert (
+        api_for(MembershipFactory()).post(exchange_url, payload, format="json").status_code == 404
+    )
+
+
+def test_subject_on_several_lines_is_refused(founder, lead):
+    draft = api_for(founder).post(url(follow_up_for(lead)), {"channel": "email"}, format="json")
+    response = api_for(founder).post(
+        send_url(AdvisorExchange.objects.get(pk=draft.data["id"])),
+        {"to": "a@example.com", "subject": "Hello\nBcc: x@example.com", "body": "B"},
+        format="json",
+    )
+    assert response.status_code == 400
+    assert "subject" in response.data

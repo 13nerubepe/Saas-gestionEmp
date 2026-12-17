@@ -7,6 +7,7 @@ screens it links to, so the amounts are always the same everywhere.
 from django.utils import timezone
 
 from accounts.models import Membership
+from agents.models import ProposedAction
 from billing import selectors as billing
 from billing.rules import rules_for
 from crm import selectors as crm
@@ -38,6 +39,8 @@ def my_day(membership, *, today=None):
         "overdue_total": None,
         "alerts": None,
         "currency": None,
+        "pending_actions": None,
+        "pending_action_count": None,
     }
     if not founder:
         return day
@@ -87,6 +90,14 @@ def my_day(membership, *, today=None):
             "overdue_total": summary["overdue"],
             "alerts": alerts,
             "currency": _currency(company),
+        }
+    )
+    # US-07: what the agents prepared and is waiting for the founder.
+    pending = ProposedAction.objects.filter(company=company, status=ProposedAction.Status.PENDING)
+    day.update(
+        {
+            "pending_actions": list(pending[:MAX_ITEMS]),
+            "pending_action_count": pending.count(),
         }
     )
     return day
