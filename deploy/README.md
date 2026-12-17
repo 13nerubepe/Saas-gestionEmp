@@ -64,10 +64,27 @@ Prerequisites: the EC2 instance with an Elastic IP, ports 22 (your IP only),
 
 ## Every deployment
 
-Merge to `main` (CI green), then `deploy/deploy.sh <IP>`. The script builds the
-Angular app locally, resets the server to `origin/main`, uploads the build,
-rebuilds the containers (migrations run at api start) and checks
-`/api/v1/health/`.
+Merge to `main` (CI green), then, from the repository root:
+
+```
+git checkout main && git pull origin main
+deploy/deploy.sh <IP>
+```
+
+The script refuses to run if your local `main` is not exactly `origin/main`
+(the Angular app is built from your copy, the API from GitHub). It builds the
+Angular app locally, puts the server on that same commit, uploads the build,
+rebuilds the containers (migrations run at api start) and waits until the site
+runs that commit.
+
+**Which version is online?** Both must show the last commit of `main`
+(`git rev-parse --short origin/main`):
+
+- API: `https://<APP_DOMAIN>/api/v1/health/` → `{"status":"ok","commit":"e09f3de"}`
+- Angular app: `https://<APP_DOMAIN>/version.json` → `{"commit":"e09f3de"}`
+
+`"commit":"unknown"` means the containers were started by hand, without
+`deploy.sh`.
 
 ## Operations
 

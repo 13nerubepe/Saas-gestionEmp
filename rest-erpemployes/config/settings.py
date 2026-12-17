@@ -181,6 +181,11 @@ LOGGING = {
 }
 
 
+# Deployed version: the git commit, set by deploy/deploy.sh. Empty when unknown
+# (local development, tests).
+APP_COMMIT = env("APP_COMMIT", default="")
+
+
 # AI agents
 # Calls go through agents.llm.get_provider(); "fake" is used by the tests.
 
