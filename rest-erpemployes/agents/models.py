@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from pgvector.django import HnswIndex, VectorField
 
 from core.models import BaseModel, CompanyOwnedModel
@@ -71,11 +72,21 @@ class Query(BaseModel):
 
 
 class Answer(BaseModel):
+    class Confidence(models.TextChoices):
+        HIGH = "high", _("High")
+        MEDIUM = "medium", _("Medium")
+        LOW = "low", _("Low")
+
     query = models.OneToOneField(Query, on_delete=models.CASCADE, related_name="answer")
     text = models.TextField()
     # True only when the answer cites at least one passage. False when nothing was
     # retrieved (the model was not called) or when the model cited nothing.
     found_sources = models.BooleanField()
+    # US-16: capped by the code (see services.legal_confidence). Empty for
+    # answers given before confidence existed.
+    confidence = models.CharField(max_length=10, choices=Confidence.choices, blank=True)
+    # US-20: low confidence points the founder to a lawyer.
+    referral = models.BooleanField(default=False)
     model_name = models.CharField(max_length=100, blank=True)
     prompt_version = models.CharField(max_length=20, blank=True)
 

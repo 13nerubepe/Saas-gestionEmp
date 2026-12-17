@@ -1,0 +1,104 @@
+# Sprint 5 — Des agents fiables, qui aident à prospecter
+
+## Sprint Goal
+
+« Le fondateur sait quand il peut se fier à l'agent juridique, et l'IA lui
+rédige le message de chaque suivi du jour, qu'il envoie après l'avoir validé. »
+
+## Pourquoi ces US (refinement)
+
+Les deux éléments les mieux classés au backlog ne peuvent pas entrer :
+
+| Élément | Raison |
+|---|---|
+| Mise en ligne et IA réelle (2 pts) | Toujours bloquée : pas d'accès au serveur ni de clé Gemini. Impediment porté par le Scrum Master. |
+| US-10 Calendrier des obligations (5 pts) | Toujours pas Ready : la liste officielle des obligations n'a pas été fournie. |
+
+Le sprint prend donc la colonne « sinon » de la revue du sprint 4, réordonnée
+par valeur après une remarque du refinement : la relance d'impayé s'ouvre déjà
+dans WhatsApp ou dans la messagerie du fondateur. Ce qui manque le plus au
+quotidien, c'est le message de prospection et de suivi (retour du professeur :
+prospecter, relancer, fidéliser).
+
+## Valeur ajoutée du sprint
+
+| Avant | Après |
+|---|---|
+| L'agent juridique répond sans dire s'il est sûr de lui | Chaque réponse affiche sa fiabilité, calculée par le code |
+| Sur une question fragile, le fondateur décide seul | Il est orienté vers un avocat, avec un dossier prêt à lui transmettre |
+| L'IA ne rédige que les relances d'impayés | Elle rédige aussi le message de chaque suivi : relance d'un prospect, prise de nouvelles, rendez-vous |
+| Un message préparé dans l'application part à la main, sans trace | Le fondateur valide l'email, l'application l'envoie et l'inscrit dans l'historique du client et au journal |
+
+## Sprint Backlog
+
+Capacité : vélocité 12-13 points. Engagement : **12 points**.
+
+| Rang | Élément | Valeur | Pts | Statut |
+|---|---|---|---|---|
+| 1 | US-16 + US-20 Fiabilité et orientation, agent juridique | 4 | 4 | À faire |
+| 2 | US-08 Messages de suivi et de prospection rédigés par l'IA | 4 | 3 | À faire |
+| 3 | US-07 Validation des actions et envoi des emails après validation | 4 | 5 | À faire (premier à sortir si le sprint déborde) |
+
+## User Stories et critères d'acceptation
+
+### US-16 + US-20 Fiabilité et orientation de l'agent juridique (4 pts)
+
+> En tant que **fondateur**, je veux connaître le niveau de confiance de chaque
+> réponse de l'agent juridique, et être orienté vers un avocat quand il atteint
+> ses limites, afin de ne pas décider sur une réponse fragile.
+
+1. **Étant donné** une question juridique, **alors** la réponse affiche une
+   fiabilité : élevée, moyenne ou faible.
+2. La fiabilité est **plafonnée par le code**, jamais laissée au seul modèle :
+   - sans texte cité, elle est faible ;
+   - si le texte cité le plus proche est loin de la question (distance au-delà
+     de `LEGAL_HIGH_CONFIDENCE_MAX_DISTANCE`), elle est au plus moyenne.
+3. **Quand** la fiabilité est faible, **alors** la réponse oriente vers un
+   avocat ou un conseil juridique, avec un bouton qui copie un dossier prêt à
+   transmettre (question, réponse, articles cités, date).
+4. Les réponses enregistrées avant ce sprint s'affichent sans fiabilité, sans
+   erreur.
+5. La fiabilité et l'orientation sont visibles sur la page de l'assistant et
+   dans la carte du tableau de bord, en français et en anglais côté API.
+
+### US-08 Messages de suivi et de prospection (3 pts restants)
+
+> En tant que **fondateur**, je veux qu'un agent rédige mes messages aux
+> clients, afin de relancer et prospecter plus vite.
+
+1. **Étant donné** un suivi à faire (US-05), **quand** je clique « Rédiger le
+   message », **alors** l'IA propose un message WhatsApp ou un email, adapté au
+   motif du suivi et à l'historique du client.
+2. Le message n'utilise que des faits calculés par l'application (nom,
+   dernier échange, factures) : aucun chiffre ni aucune promesse inventée.
+3. Le ton est au choix (cordial, direct). Le fondateur peut modifier le texte
+   avant de l'envoyer.
+4. WhatsApp s'ouvre avec le message prêt ; l'agent n'envoie rien de lui-même.
+5. Chaque brouillon est enregistré (journal du conseiller), avec les faits
+   utilisés, le modèle et la version du prompt.
+
+### US-07 Validation des actions et envoi après validation (5 pts)
+
+> En tant que **fondateur**, je veux valider ou rejeter chaque action qu'un
+> agent propose, afin que rien ne parte sans mon accord.
+
+1. Un email préparé par l'IA (relance d'impayé ou message de suivi) devient une
+   **action proposée**, en attente.
+2. **Quand** je valide (en modifiant le texte si je veux), **alors**
+   l'application envoie l'email au client et l'inscrit dans l'historique du
+   client. **Quand** je rejette, rien ne part.
+3. Une action suit strictement : en attente → validée / rejetée → exécutée.
+   Une action rejetée ou exécutée ne change plus (409).
+4. Chaque étape écrit une ligne au **journal**, qui ne peut être ni modifié ni
+   effacé.
+5. Les actions en attente apparaissent dans « Ma journée » et sur une page
+   « Actions à valider », réservée au fondateur.
+6. Si l'envoi échoue, l'action reste validée avec l'erreur, et le fondateur
+   peut réessayer.
+
+## Definition of Done
+
+Celle du sprint 4 : critères vérifiés, règles métier testées (isolation et
+permissions comprises), specs frontend en CI, une PR par US relue et CI verte,
+migrations propres, aucun secret. Textes de l'interface en français (dette i18n
+acceptée jusqu'au sprint 6). La mise en ligne reste bloquée.

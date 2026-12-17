@@ -8,6 +8,7 @@ from accounts.tests.factories import MembershipFactory
 from agents.llm import LLMUnavailable
 from agents.llm.fake import FakeProvider
 from agents.models import Conversation
+from agents.prompts import LegalAnswer
 from agents.serializers import LEGAL_DISCLAIMER
 from agents.tests.conftest import TRIAL_PERIOD, TRIAL_PERIOD_QUESTION
 
@@ -114,3 +115,24 @@ def test_other_company_conversation_is_not_found(founder):
 
     assert response.status_code == 404
     assert response.data["code"] == "not_found"
+
+
+def test_low_confidence_answer_carries_a_referral_in_the_user_language(founder, monkeypatch):
+    monkeypatch.setattr(
+        FakeProvider,
+        "generate_json",
+        lambda self, **kw: LegalAnswer(answer="It depends.", cited=[1], confidence="low"),
+    )
+
+    response = ask(client_for(founder))
+
+    assert (response.data["confidence"], response.data["referral"]) == ("low", True)
+    assert response.data["referral_text"].startswith("Cette réponse n'est pas assez fiable")
+
+
+def test_reliable_answer_has_no_referral(founder):
+    response = ask(client_for(founder))  # the fake model says "high"
+
+    assert response.data["referral"] is False
+    assert response.data["referral_text"] == ""
+    assert response.data["confidence"] in {"high", "medium"}

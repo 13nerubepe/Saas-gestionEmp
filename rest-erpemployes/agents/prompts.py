@@ -1,9 +1,11 @@
 """Prompts are code: change PROMPT_VERSION whenever a prompt changes, so each
 stored Answer says which prompt produced it."""
 
+from typing import Literal
+
 from pydantic import BaseModel
 
-PROMPT_VERSION = "legal-v1"
+PROMPT_VERSION = "legal-v2"
 
 LANGUAGE_NAMES = {"fr": "French", "en": "English"}
 
@@ -17,6 +19,10 @@ Rules:
 - Be concise and practical: the reader is an entrepreneur, not a lawyer.
 - Mention the article you rely on in the text, and list the numbers of every
   passage you used in `cited`.
+- `confidence`: "high" when the passages answer the question directly, "medium"
+  when they answer only part of it or need interpretation, "low" when they do
+  not answer it or when the situation needs a lawyer (dispute, dismissal,
+  litigation, large sums).
 - Do not add a disclaimer: the application adds its own.
 - Write the answer in {language}.
 """
@@ -25,6 +31,7 @@ Rules:
 class LegalAnswer(BaseModel):
     answer: str
     cited: list[int]
+    confidence: Literal["high", "medium", "low"]
 
 
 def build_legal_system_prompt(language):

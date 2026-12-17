@@ -12,7 +12,8 @@ pytestmark = pytest.mark.usefixtures("legal_texts")
 
 
 def fake_answer(monkeypatch, **fields):
-    answer = LegalAnswer(**({"answer": "Six months at most.", "cited": [1]} | fields))
+    defaults = {"answer": "Six months at most.", "cited": [1], "confidence": "high"}
+    answer = LegalAnswer(**(defaults | fields))
     monkeypatch.setattr(FakeProvider, "generate_json", lambda self, **kw: answer)
 
 
@@ -74,3 +75,49 @@ def test_provider_failure_saves_nothing(monkeypatch):
     assert not Conversation.objects.exists()
     assert not Query.objects.exists()
     assert not Answer.objects.exists()
+
+
+# US-16 / US-20: confidence is the model's estimate, capped by the code.
+
+
+def test_close_cited_passage_keeps_the_model_confidence(monkeypatch, settings):
+    settings.LEGAL_HIGH_CONFIDENCE_MAX_DISTANCE = 0.7  # every fake match is "close"
+    fake_answer(monkeypatch, confidence="high")
+
+    answer = ask_legal_question(membership=MembershipFactory(), question=TRIAL_PERIOD_QUESTION)
+
+    assert (answer.confidence, answer.referral) == ("high", False)
+
+
+def test_far_cited_passage_caps_confidence_at_medium(monkeypatch, settings):
+    settings.LEGAL_HIGH_CONFIDENCE_MAX_DISTANCE = 0.0  # every fake match is "far"
+    fake_answer(monkeypatch, confidence="high")
+
+    answer = ask_legal_question(membership=MembershipFactory(), question=TRIAL_PERIOD_QUESTION)
+
+    assert (answer.confidence, answer.referral) == ("medium", False)
+
+
+def test_no_valid_citation_means_low_confidence_and_a_referral(monkeypatch):
+    fake_answer(monkeypatch, confidence="high", cited=[9])
+
+    answer = ask_legal_question(membership=MembershipFactory(), question=TRIAL_PERIOD_QUESTION)
+
+    assert (answer.confidence, answer.referral) == ("low", True)
+
+
+def test_model_doubt_is_kept_and_refers_to_a_lawyer(monkeypatch):
+    fake_answer(monkeypatch, confidence="low")
+
+    answer = ask_legal_question(membership=MembershipFactory(), question=TRIAL_PERIOD_QUESTION)
+
+    assert (answer.confidence, answer.referral) == ("low", True)
+    assert answer.found_sources  # sources are still shown
+
+
+def test_no_relevant_text_is_low_confidence(monkeypatch):
+    answer = ask_legal_question(
+        membership=MembershipFactory(), question="How do I register a trademark?"
+    )
+
+    assert (answer.confidence, answer.referral) == ("low", True)

@@ -204,6 +204,10 @@ EMBEDDING_DIMENSIONS = 768
 # on the Cameroon Labour Code (Gemini embeddings, 768 dims): the right article
 # sits at 0.23-0.29, off-topic questions start at 0.376.
 LEGAL_SEARCH_MAX_DISTANCE = env.float("LEGAL_SEARCH_MAX_DISTANCE", default=0.36)
+# US-16: an answer whose closest cited passage is further than this is at most
+# "medium" confidence. On the Cameroon Labour Code the right article came at
+# 0.23-0.29 (see LEGAL_SEARCH_MAX_DISTANCE): beyond 0.30 the match is weaker.
+LEGAL_HIGH_CONFIDENCE_MAX_DISTANCE = env.float("LEGAL_HIGH_CONFIDENCE_MAX_DISTANCE", default=0.30)
 
 
 # Internationalization
